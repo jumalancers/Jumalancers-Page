@@ -46,7 +46,7 @@ export const SERVICES = {
         "Negocios en EE. UU. que atienden a clientes en inglés y en español",
       ],
       price:
-        "Starter $10,999 MXN ($599 USD; 1 página, 7–10 días hábiles) · Business $21,999 MXN ($1,199 USD; 2–3 páginas, 10–14 días) · Premium $36,999 MXN ($1,999 USD; 4–6 páginas, 14–21 días). Precio fijo en pesos o dólares; desde el segundo año la renovación es de $1,799, $2,699 o $3,699 MXN ($99, $149 o $3,699 MXN ($199 USD)) al año.",
+        "Starter $10,999 MXN ($599 USD; 1 página, 7–10 días hábiles) · Business $21,999 MXN ($1,199 USD; 2–3 páginas, 10–14 días) · Premium $36,999 MXN ($1,999 USD; 4–6 páginas, 14–21 días). Precio fijo en pesos o dólares; desde el segundo año la renovación es de $1,799, $2,699 o $3,699 MXN ($99, $149 o $199 USD) al año.",
       projectNote: "Sitio bilingüe para un despacho legal en Tijuana, con servicios por área y modo claro y oscuro.",
       faqs: [
         {
@@ -529,7 +529,7 @@ export const SERVICES = {
         "Negocios que atienden clientes en dos idiomas",
       ],
       price:
-        "La configuración SEO viene incluida en Starter ($10,999 MXN / $10,999 MXN ($599 USD)), Business ($21,999 MXN / $21,999 MXN ($1,199 USD)) y Premium ($36,999 MXN / $36,999 MXN ($1,999 USD)). Premium agrega SEO avanzado, rendimiento y analítica.",
+        "La configuración SEO viene incluida en Starter ($10,999 MXN ($599 USD)), Business ($21,999 MXN ($1,199 USD)) y Premium ($36,999 MXN ($1,999 USD)). Premium agrega SEO avanzado, rendimiento y analítica.",
       projectNote: "Sitio bilingüe con SEO técnico construido con Astro.",
       faqs: [
         {

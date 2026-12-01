@@ -61,7 +61,7 @@ export const PROCESS_PAGE = {
         title: "Soporte continuo",
         p: [
           "Seguimos disponibles para cambios, nuevas secciones o mejoras. Te respondemos en menos de 24 horas por WhatsApp o correo.",
-          "Desde el segundo año, la renovación ($1,799, $2,699 o $3,699 MXN ($99, $149 o $3,699 MXN ($199 USD)) al año según el plan) cubre dominio, hosting y SSL e incluye 2 cambios al año. Cada cambio extra cuesta $549 MXN ($29 USD), o hay un plan mensual de $699 MXN ($39 USD) con 4 cambios al mes.",
+          "Desde el segundo año, la renovación ($1,799, $2,699 o $3,699 MXN ($99, $149 o $199 USD) al año según el plan) cubre dominio, hosting y SSL e incluye 2 cambios al año. Cada cambio extra cuesta $549 MXN ($29 USD), o hay un plan mensual de $699 MXN ($39 USD) con 4 cambios al mes.",
         ],
         need: ["Avisarnos qué quieres cambiar o agregar"],
         get: ["Cambios y actualizaciones", "Respuesta en menos de 24 horas", "Nuevas secciones cuando las necesites"],

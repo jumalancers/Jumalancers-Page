@@ -261,7 +261,7 @@ export default function Navbar() {
           >
             <img
               src="/Logodark.png"
-              alt={t("nav.logoAlt")}
+              alt=""
               width="500"
               height="500"
               decoding="async"
@@ -406,7 +406,7 @@ export default function Navbar() {
             <a href={homeHref("")} onClick={close} className={`flex items-center gap-2 rounded-full ${focusRing}`}>
               <img
                 src="/Logodark.png"
-                alt={t("nav.logoAlt")}
+                alt=""
                 width="500"
                 height="500"
                 loading="lazy"

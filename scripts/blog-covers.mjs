@@ -6,6 +6,7 @@
 //   magick <png> -strip -quality 82 public/covers/<id>-<lang>.jpg   (y -quality 80 .webp)
 import fs from "node:fs";
 import { POSTS } from "../src/data/blog/posts.js";
+import { money, CURRENCY } from "../src/money.js";
 
 const P = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const OUT = process.argv[2];
@@ -20,14 +21,14 @@ const LABEL = {
 const VISUAL = {
   "costo-pagina-web": (lang) => {
     const rows = [
-      ["Starter", "$599", lang === "es" ? "1 página" : "1 page"],
-      ["Business", "$1,199", lang === "es" ? "2–3 páginas" : "2–3 pages"],
-      ["Premium", "$1,999", lang === "es" ? "4–6 páginas" : "4–6 pages"],
+      ["Starter", money(599, lang), lang === "es" ? "1 página" : "1 page"],
+      ["Business", money(1199, lang), lang === "es" ? "2–3 páginas" : "2–3 pages"],
+      ["Premium", money(1999, lang), lang === "es" ? "4–6 páginas" : "4–6 pages"],
     ];
     return `<div class="prices">${rows
       .map(
         ([n, p, d], i) =>
-          `<div class="price" style="transform:translateX(${i * 34}px) rotate(${-2 + i * 2}deg)"><span>${n}</span><b>${p}<small> USD</small></b><em>${d}</em></div>`
+          `<div class="price" style="transform:translateX(${i * 34}px) rotate(${-2 + i * 2}deg)"><span>${n}</span><b>${p}<small> ${CURRENCY[lang]}</small></b><em>${d}</em></div>`
       )
       .join("")}</div>`;
   },

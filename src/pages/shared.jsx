@@ -71,12 +71,12 @@ export function ContactButtons({ waText }) {
 export function CheckList({ items }) {
   return (
     <ul className="flex flex-col gap-3">
-      {items.map((b) => (
-        <li key={b} className="flex items-start gap-3 text-[15px] leading-snug text-text-700">
+      {items.map((b, i) => (
+        <li key={typeof b === "string" ? b : i} className="flex items-start gap-3 text-[15px] leading-snug text-text-700">
           <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary-500/15 text-primary-300">
             <Check className="h-3 w-3" aria-hidden="true" />
           </span>
-          {b}
+          <span>{b}</span>
         </li>
       ))}
     </ul>

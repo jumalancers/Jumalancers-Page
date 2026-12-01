@@ -3,7 +3,7 @@ import Reveal from "../components/Reveal.jsx";
 import { POSTS, BLOG_UI, blogCover } from "../data/blog/posts.js";
 import { SERVICES, PAGE_UI } from "../data/pages/services.js";
 import { useLang } from "../i18n.jsx";
-import { PageHero, CheckList } from "./shared.jsx";
+import { PageHero, CheckList, PageFaq } from "./shared.jsx";
 
 const fmtDate = (iso, lang) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === "es" ? "es-MX" : "en-US", {
@@ -78,15 +78,78 @@ export function BlogIndex() {
   );
 }
 
+// Enlaces dentro del texto: [texto](@clave-de-página), [texto](@quote) o [texto](https://…).
+const LINK_RE = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+const LINK_CLS = "font-medium text-primary-300 underline decoration-primary-300/40 underline-offset-4 transition hover:decoration-primary-300";
+
+function Rich({ text }) {
+  const { pageHref, homeHref } = useLang();
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const [, label, target] = m;
+    const external = /^https?:/.test(target);
+    const href = external ? target : target === "@quote" ? homeHref("#quote") : pageHref(target.slice(1));
+    out.push(
+      <a key={m.index} href={href} className={LINK_CLS} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
+        {label}
+      </a>
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 function Block({ b }) {
   const { lang, pageHref } = useLang();
   if (b.h2)
     return <h2 className="mt-12 font-display text-2xl font-semibold tracking-[-0.03em] text-text-900 text-balance sm:text-3xl">{b.h2}</h2>;
-  if (b.p) return <p className="mt-5 text-base leading-[1.75] text-text-500 text-pretty sm:text-[17px]">{b.p}</p>;
+  if (b.h3) return <h3 className="mt-8 font-display text-xl font-semibold tracking-[-0.02em] text-text-900 text-balance">{b.h3}</h3>;
+  if (b.p)
+    return (
+      <p className="mt-5 text-base leading-[1.75] text-text-500 text-pretty sm:text-[17px]">
+        <Rich text={b.p} />
+      </p>
+    );
+  if (b.table)
+    return (
+      <div className="card mt-6 overflow-x-auto">
+        <table className="w-full min-w-[520px] border-collapse text-left text-[15px]">
+          <thead>
+            <tr className="border-b border-white/10">
+              {b.table.head.map((h) => (
+                <th key={h} scope="col" className="px-4 py-3 font-display font-semibold text-text-900">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {b.table.rows.map((row, i) => (
+              <tr key={i} className="border-b border-white/[0.06] last:border-0">
+                {row.map((cell, j) =>
+                  j === 0 ? (
+                    <th key={j} scope="row" className="px-4 py-3 align-top font-medium text-text-700">{cell}</th>
+                  ) : (
+                    <td key={j} className="px-4 py-3 align-top text-text-500">{cell}</td>
+                  )
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  if (b.faq)
+    return (
+      <div className="mt-12">
+        <PageFaq title={BLOG_UI[lang].faqTitle} items={b.faq} />
+      </div>
+    );
   if (b.ul)
     return (
       <div className="mt-6">
-        <CheckList items={b.ul} />
+        <CheckList items={b.ul.map((t) => <Rich key={t} text={t} />)} />
       </div>
     );
   if (b.cta) {

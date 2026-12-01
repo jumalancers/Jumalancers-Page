@@ -105,7 +105,7 @@ export default function Footer() {
             <a href={homeHref("")} className={`inline-flex items-center gap-2.5 rounded-full pr-2 ${ringOffset}`}>
               <img
                 src="/Logodark.png"
-                alt={t("nav.logoAlt")}
+                alt=""
                 width="500"
                 height="500"
                 loading="lazy"

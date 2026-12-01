@@ -350,6 +350,13 @@ function pageNodes(lang, page, url, businessId) {
         image: { "@type": "ImageObject", url: `${BASE_URL}${blogCover(post.id, lang, "jpg")}`, width: 1200, height: 630 },
         isPartOf: { "@id": `${blogUrl}#blog` },
       });
+      const faq = c.body.find((blk) => blk.faq)?.faq;
+      if (faq)
+        nodes.push({
+          "@type": "FAQPage",
+          "@id": `${url}#faq`,
+          mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        });
     } else {
       nodes.push({
         "@type": "Blog",
