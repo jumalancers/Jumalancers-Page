@@ -1,0 +1,163 @@
+// Bot de Instagram de Jumalancers: Worker de Cloudflare que recibe los webhooks de Meta
+// y contesta con textos fijos (src/respuestas.js); Jev (Workers AI) solo elige el tema.
+import * as R from "./respuestas.js";
+import * as IG from "./instagram.js";
+
+const DIA = 86400;
+const enc = new TextEncoder();
+
+/** minúsculas y sin acentos, para comparar palabras. */
+export const normalizar = (t = "") => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const palabras = (t) => normalizar(t).split(/[^a-z0-9ñ]+/).filter(Boolean);
+
+/** Qué opción pide un texto de DM, o null. Las claves pueden ser frases ("como funciona"). */
+export function opcionPorTexto(texto) {
+  const frase = ` ${palabras(texto).join(" ")} `;
+  for (const { opcion, palabras: lista } of R.PALABRAS_DM) if (lista.some((p) => frase.includes(` ${p} `))) return opcion;
+  return null;
+}
+
+/** ¿El comentario trae una palabra clave? */
+export const comentarioActiva = (texto) => palabras(texto).some((w) => R.PALABRAS_COMENTARIO.includes(w));
+
+/** Verifica la firma X-Hub-Signature-256 (HMAC-SHA256 del cuerpo con el App Secret). */
+export async function firmaValida(cuerpo, cabecera, secreto) {
+  if (!cabecera?.startsWith("sha256=") || !secreto) return false;
+  const key = await crypto.subtle.importKey("raw", enc.encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(cuerpo)));
+  const hex = [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const recibido = cabecera.slice(7);
+  if (recibido.length !== hex.length) return false;
+  let dif = 0;
+  for (let i = 0; i < hex.length; i++) dif |= hex.charCodeAt(i) ^ recibido.charCodeAt(i);
+  return dif === 0;
+}
+
+/** Jev (Workers AI) elige el tema del mensaje. Devuelve la opción, o null si duda, falla o no hay IA. */
+export async function opcionPorIA(env, texto) {
+  if (!env.AI || !texto?.trim()) return null;
+  try {
+    const consulta = env.AI.run("typesafe/jev", {
+      state: { mensaje: texto.slice(0, 1000) },
+      questions: { tema: { type: "choice", instructions: R.IA_INSTRUCCIONES, criteria: R.TEMAS_IA } },
+    });
+    const limite = new Promise((_, no) => setTimeout(() => no(new Error("tiempo agotado")), 4000));
+    const crudo = await Promise.race([consulta, limite]);
+    const r = (crudo?.result ?? crudo)?.answers?.tema; // Workers AI la envuelve en { state, result }
+    const tema = r?.choice;
+    console.log("IA", JSON.stringify({ texto: texto.slice(0, 80), tema, confianza: r?.confidence }));
+    if (!tema || tema === "NINGUNO" || !R.OPCIONES[tema]) return null;
+    if ((r.confidence ?? 0) < R.IA_CONFIANZA_MINIMA) return null;
+    return tema;
+  } catch (e) {
+    console.error("IA", e.message); // si Jev falla, el bot sigue con el menú
+    return null;
+  }
+}
+
+const token = async (env) => env.IG_TOKEN;
+
+/** Marca un id como procesado; devuelve false si ya se había visto (Meta reintenta webhooks). */
+async function primeraVez(env, id) {
+  const k = `visto:${id}`;
+  if (await env.BOT_KV.get(k)) return false;
+  await env.BOT_KV.put(k, "1", { expirationTtl: 2 * DIA });
+  return true;
+}
+
+async function mandar(env, destinatario, texto, botones) {
+  await env.BOT_KV.put(`envio:${destinatario}`, String(Date.now()), { expirationTtl: 3600 });
+  const r = await IG.enviarMensaje({ token: await token(env), igUserId: env.IG_USER_ID, destinatario, texto, botones });
+  if (r?.message_id) await env.BOT_KV.put(`bot:${r.message_id}`, "1", { expirationTtl: 3600 });
+  return r;
+}
+
+async function responderOpcion(env, usuario, opcion) {
+  const o = R.OPCIONES[opcion] || R.OPCIONES.MENU;
+  if (o.pausar) await env.BOT_KV.put(`pausa:${usuario}`, "1", { expirationTtl: DIA });
+  return mandar(env, usuario, o.texto, o.botones ? R.BOTONES[o.botones] : undefined);
+}
+
+/** Un evento de entry[].messaging (DM). */
+export async function procesarMensaje(env, ev, cuentaId) {
+  const m = ev.message;
+  if (!m || m.is_deleted || m.is_unsupported) return;
+
+  // Mensaje que salió de tu cuenta: si no lo mandó el bot, lo escribiste tú → el bot se calla 24 h con esa persona.
+  if (m.is_echo) {
+    const usuario = ev.recipient?.id;
+    const delBot = (m.mid && (await env.BOT_KV.get(`bot:${m.mid}`))) ||
+      Date.now() - Number((await env.BOT_KV.get(`envio:${usuario}`)) || 0) < 20000;
+    if (!delBot && usuario) await env.BOT_KV.put(`pausa:${usuario}`, "1", { expirationTtl: DIA });
+    return;
+  }
+
+  const usuario = ev.sender?.id;
+  if (!usuario || usuario === cuentaId) return;
+  if (m.mid && !(await primeraVez(env, m.mid))) return;
+  if (await env.BOT_KV.get(`pausa:${usuario}`)) return;
+
+  // Orden: botón tocado → Jev (entiende mejor la intención) → palabras clave (respaldo si Jev falla o duda).
+  const opcion = m.quick_reply?.payload || (await opcionPorIA(env, m.text)) || opcionPorTexto(m.text || "");
+  if (opcion) return responderOpcion(env, usuario, opcion);
+
+  // No entendió: manda el menú como máximo una vez cada 12 h, para no estorbar si la plática sigue contigo.
+  const k = `nolo:${usuario}`;
+  if (await env.BOT_KV.get(k)) return;
+  await env.BOT_KV.put(k, "1", { expirationTtl: DIA / 2 });
+  return mandar(env, usuario, R.MENSAJE_NO_ENTENDI, R.BOTONES.menu);
+}
+
+/** Un cambio de entry[].changes con field "comments". */
+export async function procesarComentario(env, v, cuentaId) {
+  const id = v?.comment_id || v?.id; // inicio de sesión unificado manda "comment_id"
+  if (!id || !v.text) return;
+  if (v.from?.id === cuentaId || v.from?.id === env.IG_USER_ID) return; // tus propias respuestas no disparan el bot
+  if (!comentarioActiva(v.text)) return;
+  if (!(await primeraVez(env, `c:${id}`))) return;
+  const t = await token(env);
+  const publica = R.RESPUESTAS_PUBLICAS[Math.floor(Math.random() * R.RESPUESTAS_PUBLICAS.length)];
+  const resultados = await Promise.allSettled([
+    IG.respuestaPrivada({ token: t, igUserId: env.IG_USER_ID, comentarioId: id, texto: R.DM_POR_COMENTARIO }),
+    IG.responderComentario({ token: t, comentarioId: id, texto: publica }),
+  ]);
+  for (const r of resultados) if (r.status === "rejected") console.error("comentario", id, r.reason?.message);
+}
+
+export async function procesar(env, payload) {
+  if (payload?.object !== "instagram") return;
+  for (const entry of payload.entry || []) {
+    const cuentaId = entry.id;
+    for (const ev of entry.messaging || []) {
+      try { await procesarMensaje(env, ev, cuentaId); } catch (e) { console.error("mensaje", e.message); }
+    }
+    for (const ch of entry.changes || []) {
+      if (ch.field !== "comments") continue;
+      try { await procesarComentario(env, ch.value, cuentaId); } catch (e) { console.error("comentario", e.message); }
+    }
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname === "/") return new Response("Bot de Instagram de Jumalancers: activo", { status: 200 });
+    if (url.pathname !== "/webhook") return new Response("No encontrado", { status: 404 });
+
+    // Verificación que hace Meta al registrar el webhook.
+    if (request.method === "GET") {
+      const ok = url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === env.VERIFY_TOKEN;
+      return ok ? new Response(url.searchParams.get("hub.challenge") || "", { status: 200 }) : new Response("Token inválido", { status: 403 });
+    }
+    if (request.method !== "POST") return new Response("Método no permitido", { status: 405 });
+
+    const cuerpo = await request.text();
+    if (!(await firmaValida(cuerpo, request.headers.get("x-hub-signature-256"), env.APP_SECRET))) {
+      return new Response("Firma inválida", { status: 401 });
+    }
+    let payload;
+    try { payload = JSON.parse(cuerpo); } catch { return new Response("JSON inválido", { status: 400 }); }
+    ctx.waitUntil(procesar(env, payload)); // contestar 200 rápido; Meta reintenta si tardamos
+    return new Response("OK", { status: 200 });
+  },
+};

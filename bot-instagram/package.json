@@ -1,0 +1,11 @@
+{
+  "name": "jumalancers-bot-instagram",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "dev": "pnpm dlx wrangler dev",
+    "deploy": "pnpm dlx wrangler deploy",
+    "logs": "pnpm dlx wrangler tail"
+  }
+}

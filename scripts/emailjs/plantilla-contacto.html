@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <meta name="supported-color-schemes" content="light only" />
+    <title>Nuevo prospecto · Jumalancers</title>
+  </head>
+  <body style="margin:0; padding:0; background:#eef3f1; font-family:Arial, Helvetica, sans-serif; -webkit-text-size-adjust:100%;">
+    <!-- Plantilla de EmailJS (template_kg7l16c) del formulario de jumalancers.com.
+         Variables: from_name, reply_to, company, project_type, budget, message, to_email -->
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0;">{{from_name}} · {{project_type}} · {{budget}}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef3f1" style="background:#eef3f1; padding:28px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px; max-width:100%; background:#ffffff; border-radius:16px; overflow:hidden; border:1px solid #dbe5e1;">
+
+            <!-- Encabezado -->
+            <tr>
+              <td bgcolor="#081613" style="background:#081613; padding:22px 28px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="font-size:20px; font-weight:700; color:#fbf2e5; letter-spacing:-0.3px;">
+                      Jumalancers
+                    </td>
+                    <td align="right">
+                      <span style="display:inline-block; background:#28bd98; color:#081613; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; padding:6px 12px; border-radius:999px;">Nuevo prospecto</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Título -->
+            <tr>
+              <td style="padding:28px 28px 8px;">
+                <div style="font-size:13px; color:#157960; font-weight:700; letter-spacing:0.4px;">Formulario de jumalancers.com</div>
+                <div style="font-size:24px; line-height:1.25; color:#081613; font-weight:700; margin-top:6px;">{{from_name}} quiere cotizar un proyecto</div>
+              </td>
+            </tr>
+
+            <!-- Proyecto y presupuesto -->
+            <tr>
+              <td style="padding:16px 28px 4px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td width="50%" valign="top" style="padding-right:6px;">
+                      <div style="background:#e7f9f4; border:1px solid #d0f1e9; border-radius:12px; padding:14px 16px;">
+                        <div style="font-size:11px; color:#157960; font-weight:700; letter-spacing:1px; text-transform:uppercase;">Tipo de proyecto</div>
+                        <div style="font-size:16px; color:#081613; font-weight:700; margin-top:6px;">{{project_type}}</div>
+                      </div>
+                    </td>
+                    <td width="50%" valign="top" style="padding-left:6px;">
+                      <div style="background:#e7f9f4; border:1px solid #d0f1e9; border-radius:12px; padding:14px 16px;">
+                        <div style="font-size:11px; color:#157960; font-weight:700; letter-spacing:1px; text-transform:uppercase;">Presupuesto</div>
+                        <div style="font-size:16px; color:#081613; font-weight:700; margin-top:6px;">{{budget}}</div>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Datos de contacto -->
+            <tr>
+              <td style="padding:20px 28px 0;">
+                <div style="font-size:12px; color:#5b6b66; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;">Contacto</div>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;">
+                  <tr>
+                    <td width="110" style="padding:10px 0; color:#5b6b66; border-bottom:1px solid #edf1ef;">Nombre</td>
+                    <td style="padding:10px 0; color:#081613; font-weight:700; border-bottom:1px solid #edf1ef;">{{from_name}}</td>
+                  </tr>
+                  <tr>
+                    <td width="110" style="padding:10px 0; color:#5b6b66; border-bottom:1px solid #edf1ef;">Correo</td>
+                    <td style="padding:10px 0; border-bottom:1px solid #edf1ef;"><a href="mailto:{{reply_to}}" style="color:#157960; font-weight:700; text-decoration:none;">{{reply_to}}</a></td>
+                  </tr>
+                  <tr>
+                    <td width="110" style="padding:10px 0; color:#5b6b66;">Empresa</td>
+                    <td style="padding:10px 0; color:#081613; font-weight:700;">{{company}}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Mensaje -->
+            <tr>
+              <td style="padding:22px 28px 0;">
+                <div style="font-size:12px; color:#5b6b66; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Mensaje</div>
+                <div style="background:#f6f8f7; border-left:4px solid #28bd98; border-radius:8px; padding:16px 18px; font-size:15px; line-height:1.6; color:#1d2b27; white-space:pre-wrap;">{{message}}</div>
+              </td>
+            </tr>
+
+            <!-- Botón responder -->
+            <tr>
+              <td style="padding:26px 28px 30px;">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td bgcolor="#28bd98" style="background:#28bd98; border-radius:999px;">
+                      <a href="mailto:{{reply_to}}?subject=Tu%20proyecto%20con%20Jumalancers" style="display:inline-block; padding:13px 26px; font-size:15px; font-weight:700; color:#081613; text-decoration:none;">Responder a {{from_name}} &rarr;</a>
+                    </td>
+                  </tr>
+                </table>
+                <div style="font-size:13px; color:#5b6b66; margin-top:12px;">También puedes contestar este correo directamente: la respuesta le llega a {{reply_to}}.</div>
+              </td>
+            </tr>
+
+            <!-- Pie -->
+            <tr>
+              <td bgcolor="#081613" style="background:#081613; padding:16px 28px; font-size:12px; color:#9fb3ad;">
+                Enviado desde el formulario de contacto de <a href="https://jumalancers.com" style="color:#6ecfb6; text-decoration:none;">jumalancers.com</a>
+              </td>
+            </tr>
+
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
