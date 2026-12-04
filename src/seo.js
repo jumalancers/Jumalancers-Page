@@ -51,6 +51,14 @@ const PROJECT_TITLES = {
   waldo: { es: "Waldo Distribuciones: catálogo en línea y sistema web a medida", en: "Waldo Distribuciones: online catalog and custom web app" },
 };
 
+// Descripciones SEO propias (≤155 caracteres); si falta, se recorta el summary.
+const PROJECT_DESCRIPTIONS = {
+  jmyan: {
+    es: "Caso de estudio: sitio bilingüe para JM & AN Abogados, despacho legal en Tijuana. Una página por área legal, blog, WhatsApp y SEO técnico con Astro.",
+    en: "Case study: bilingual website for JM & AN Abogados, a Tijuana law firm. A page per practice area, a blog, WhatsApp and technical SEO built with Astro.",
+  },
+};
+
 const clip = (t, n = 158) => (t.length <= n ? t : t.slice(0, t.lastIndexOf(" ", n - 1)).replace(/[,;:]$/, "") + "…");
 
 /** title/description/og de cualquier página en un idioma. */
@@ -95,7 +103,7 @@ export function metaFor(lang, key = "home") {
   if (page.type === "project") {
     const p = PROJECTS.find((x) => x.id === page.id);
     const title = `${PROJECT_TITLES[p.id]?.[lang] ?? p.name} | Jumalancers`;
-    const description = clip(p.summary[lang]);
+    const description = PROJECT_DESCRIPTIONS[p.id]?.[lang] ?? clip(p.summary[lang]);
     return {
       ...base,
       title,

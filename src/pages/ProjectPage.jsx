@@ -85,6 +85,15 @@ export default function ProjectPage({ id }) {
               </Reveal>
             )}
 
+            {p.challenge && (
+              <Reveal as="article">
+                <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-900 sm:text-3xl">{ui.challenge}</h2>
+                {p.challenge[lang].map((t) => (
+                  <p key={t} className="mt-4 text-base leading-relaxed text-text-500 text-pretty sm:text-[17px]">{t}</p>
+                ))}
+              </Reveal>
+            )}
+
             <Reveal as="article">
               <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-900 sm:text-3xl">{ui.built}</h2>
               <p className="mt-4 text-base leading-relaxed text-text-500 text-pretty sm:text-[17px]">{p.summary[lang]}</p>
@@ -98,6 +107,20 @@ export default function ProjectPage({ id }) {
                 <CheckList items={p.features[lang]} />
               </div>
             </Reveal>
+
+            {p.approach && (
+              <Reveal as="article">
+                <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-900 sm:text-3xl">{ui.approach}</h2>
+                <div className="mt-6 flex flex-col gap-7">
+                  {p.approach[lang].map(([title, text]) => (
+                    <div key={title}>
+                      <h3 className="font-display text-lg font-semibold tracking-tight text-text-900">{title}</h3>
+                      <p className="mt-2 text-base leading-relaxed text-text-500 text-pretty sm:text-[17px]">{text}</p>
+                    </div>
+                  ))}
+                </div>
+              </Reveal>
+            )}
 
             {p.result && (
               <Reveal as="article">

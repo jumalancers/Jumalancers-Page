@@ -47,7 +47,7 @@ export const SERVICES = {
       ],
       price:
         "Starter $10,999 MXN ($599 USD; 1 página, 7–10 días hábiles) · Business $21,999 MXN ($1,199 USD; 2–3 páginas, 10–14 días) · Premium $36,999 MXN ($1,999 USD; 4–6 páginas, 14–21 días). Precio fijo en pesos o dólares; desde el segundo año la renovación es de $1,799, $2,699 o $3,699 MXN ($99, $149 o $199 USD) al año.",
-      projectNote: "Sitio bilingüe para un despacho legal en Tijuana, con servicios por área y modo claro y oscuro.",
+      projectNote: "Sitio bilingüe para un despacho legal en Tijuana, con una página por cada área legal, blog y WhatsApp.",
       faqs: [
         {
           q: "¿Cuánto cuesta una página web para mi negocio?",
@@ -105,7 +105,7 @@ export const SERVICES = {
       ],
       price:
         "Starter $599 USD ($10,999 MXN; 1 page, 7–10 business days) · Business $1,199 USD ($21,999 MXN; 2–3 pages, 10–14 days) · Premium $1,999 USD ($36,999 MXN; 4–6 pages, 14–21 days). Fixed pricing in USD or MXN; from the second year, renewal is $99, $149 or $199 USD ($1,799, $2,699 or $3,699 MXN) a year.",
-      projectNote: "Bilingual website for a law firm in Tijuana, with services by practice area and light and dark mode.",
+      projectNote: "Bilingual website for a law firm in Tijuana, with a page for each practice area, a blog and WhatsApp.",
       faqs: [
         {
           q: "How much does a website for my business cost?",
@@ -761,6 +761,8 @@ export const PAGE_UI = {
     kindSystem: "Sitio + sistema web",
     whatWeDid: "Qué hicimos",
     before: "Antes",
+    challenge: "El reto",
+    approach: "Cómo lo resolvimos",
     built: "Lo que construimos",
     result: "Resultado",
     features: "Funciones principales",
@@ -799,6 +801,8 @@ export const PAGE_UI = {
     kindSystem: "Website + web app",
     whatWeDid: "What we built",
     before: "Before",
+    challenge: "The challenge",
+    approach: "How we solved it",
     built: "What we built",
     result: "Result",
     features: "Key features",
