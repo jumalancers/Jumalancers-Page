@@ -4,7 +4,7 @@
 import { SITE } from "./data/site.js";
 import { getPage, pathOf } from "./routes.js";
 import { SERVICES as SERVICE_PAGES, PAGE_UI, PROJECT_SERVICE } from "./data/pages/services.js";
-import { PROJECTS } from "./data/projects.js";
+import { PROJECTS, shot } from "./data/projects.js";
 import { PROCESS_PAGE } from "./data/pages/process.js";
 import { TIJUANA_PAGE, PRICES } from "./data/pages/tijuana.js";
 import { POSTS, BLOG_UI, blogCover } from "./data/blog/posts.js";
@@ -110,7 +110,7 @@ export function metaFor(lang, key = "home") {
       description,
       ogTitle: title,
       ogDescription: description,
-      ogImage: `/work/${p.id}-desktop.webp`,
+      ogImage: shot(p.id),
       ogImageAlt: `${p.name} — ${PAGE_UI[lang].desktop}`,
       ogImageType: "image/webp",
       url,
@@ -413,7 +413,7 @@ function pageNodes(lang, page, url, businessId) {
       url: p.url,
       dateCreated: String(p.year),
       creator: { "@id": businessId },
-      image: `${BASE_URL}/work/${p.id}-desktop.webp`,
+      image: `${BASE_URL}${shot(p.id)}`,
       about: SERVICE_PAGES[PROJECT_SERVICE[p.id]] ? { "@id": `${BASE_URL}${pathOf(PROJECT_SERVICE[p.id], lang)}#service` } : undefined,
     });
   }

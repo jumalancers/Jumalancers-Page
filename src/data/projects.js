@@ -187,4 +187,6 @@ export const PROJECTS = [
 
 ];
 
-export const shot = (id, variant = "desktop") => `/work/${id}-${variant}.webp`;
+// /work/* se cachea 7 días en Cloudflare: al cambiar las capturas de un proyecto, sube su versión aquí.
+const SHOT_VERSION = { jmyan: 2 };
+export const shot = (id, variant = "desktop") => `/work/${id}-${variant}.webp${SHOT_VERSION[id] ? `?v=${SHOT_VERSION[id]}` : ""}`;
