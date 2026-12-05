@@ -7,6 +7,8 @@ compatibility_date = "2026-12-01"
 IG_USER_ID = "17841479979724915"
 # Página de Facebook "Jumalancers" (Messenger y comentarios). Sin FB_SYSTEM_TOKEN ni FB_PAGE_TOKEN, Facebook se ignora.
 FB_PAGE_ID = "1034402563078691"
+# App de Meta: los ecos de Messenger traen app_id; si es este, el mensaje lo mandó el bot (no pausa).
+META_APP_ID = "1743969830409398"
 
 # Base de datos clave-valor para recordar pausas, mensajes vistos y el token renovado.
 # Crea el namespace con: pnpm dlx wrangler kv namespace create BOT_KV  → y pega el id aquí.

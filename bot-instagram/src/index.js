@@ -146,7 +146,8 @@ export async function procesarMensaje(env, c, ev, cuentaId) {
   // Mensaje que salió de tu cuenta: si no lo mandó el bot, lo escribiste tú → el bot se calla 24 h con esa persona.
   if (m.is_echo) {
     const usuario = ev.recipient?.id;
-    const delBot = (m.mid && (await env.BOT_KV.get(`bot:${m.mid}`))) ||
+    const delBot = (m.app_id && env.META_APP_ID && String(m.app_id) === String(env.META_APP_ID)) ||
+      (m.mid && (await env.BOT_KV.get(`bot:${m.mid}`))) ||
       Date.now() - Number((await env.BOT_KV.get(`envio:${usuario}`)) || 0) < 20000;
     if (!delBot && usuario) await env.BOT_KV.put(`pausa:${usuario}`, "1", { expirationTtl: DIA });
     return;
@@ -192,7 +193,12 @@ export async function procesarComentario(env, c, v, cuentaId) {
       return IG.respuestaPrivada({ token: t, igUserId: c.id, comentarioId: id, texto: conLinks(dm.texto, dm.enlaces) });
     });
   const resultados = await Promise.allSettled([
-    privada(),
+    // El mensaje privado regresa como "eco": se anota como del bot para que no parezca que lo escribiste tú (eso pausaría 24 h).
+    privada().then(async (r) => {
+      if (r?.message_id) await env.BOT_KV.put(`bot:${r.message_id}`, "1", { expirationTtl: 3600 });
+      if (r?.recipient_id) await env.BOT_KV.put(`envio:${r.recipient_id}`, String(Date.now()), { expirationTtl: 3600 });
+      return r;
+    }),
     IG.responderComentario({ token: t, comentarioId: id, texto: publica, facebook: c.red === "facebook" }),
   ]);
   for (const r of resultados) if (r.status === "rejected") console.error("comentario", id, r.reason?.message);

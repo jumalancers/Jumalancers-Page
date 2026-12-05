@@ -339,3 +339,35 @@ test("Facebook: con FB_SYSTEM_TOKEN pide el token de la página una vez y lo reu
   assert.ok(llamadas.length >= 2);
   assert.ok(autorizaciones.length >= 2 && autorizaciones.every((a) => a === "Bearer tok-pagina"));
 });
+
+test("el DM privado por un comentario NO pausa al bot cuando regresa como eco", async () => {
+  fbEnv();
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const body = init?.body ? JSON.parse(init.body) : null;
+    if (body?.recipient?.comment_id) {
+      llamadas.push({ url: String(url), body });
+      return new Response(JSON.stringify({ recipient_id: "psid-comenta", message_id: "mid-privado" }), { status: 200 });
+    }
+    return original(url, init);
+  };
+  const com = { object: "page", entry: [{ id: PAGINA, changes: [{ field: "feed", value: { item: "comment", verb: "add", comment_id: "9_9", message: "info", from: { id: "persona" } } }] }] };
+  await procesar(env, com);
+  const eco = { object: "page", entry: [{ id: PAGINA, messaging: [{ sender: { id: PAGINA }, recipient: { id: "psid-comenta" }, message: { mid: "mid-privado", is_echo: true, text: "..." } }] }] };
+  await procesar(env, eco);
+  assert.equal(await env.BOT_KV.get("pausa:psid-comenta"), null);
+  llamadas = [];
+  await procesar(env, { object: "page", entry: [{ id: PAGINA, messaging: [{ sender: { id: "psid-comenta" }, recipient: { id: PAGINA }, message: { mid: "fb-despues", text: "hola" } }] }] });
+  assert.equal(llamadas.length, 1, "después del comentario, el bot sigue contestando");
+});
+
+test("eco con el app_id del bot no pausa; eco de otra app (tú a mano en Business Suite) sí pausa", async () => {
+  fbEnv();
+  env.META_APP_ID = "1743969830409398";
+  env.BOT_KV._m.set("envio:psid-a", "0");
+  const eco = (mid, app_id, a) => ({ object: "page", entry: [{ id: PAGINA, messaging: [{ sender: { id: PAGINA }, recipient: { id: a }, message: { mid, is_echo: true, app_id, text: "x" } }] }] });
+  await procesar(env, eco("e1", 1743969830409398, "psid-a"));
+  assert.equal(await env.BOT_KV.get("pausa:psid-a"), null);
+  await procesar(env, eco("e2", 263902037430900, "psid-b"));
+  assert.equal(await env.BOT_KV.get("pausa:psid-b"), "1");
+});
