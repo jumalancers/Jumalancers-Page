@@ -26,7 +26,7 @@ Jev se paga con créditos prepagados de AI Gateway (Cloudflare → AI → AI Gat
 ## Estado de la instalación (funcionando desde el 2026-12-05)
 - Worker: `https://jumalancers-bot-instagram.jumalancers.workers.dev` (webhook en `/webhook`).
 - App de Meta **Jumalancers Bot** (ID `1743969830409398`, portafolio Jumalancers), **publicada (modo Live)**. En modo desarrollo Facebook no manda los comentarios de la página.
-- Ojo: en el portafolio hay **dos apps llamadas "Jumalancers Bot"**. La buena es la que ofrece los permisos `pages_*` e `instagram_*` al generar tokens; la otra es una app vieja.
+- La app vieja con el mismo nombre (ID `1194733589566314`) se quitó del portafolio el 2026-12-05; no usarla.
 - Instagram: cuenta `17841479979724915`, suscrita a `messages` y `comments`.
 - Facebook: página `1034402563078691`, suscrita a `feed`, `messages` y `message_echoes`.
 
