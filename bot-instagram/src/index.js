@@ -1,4 +1,4 @@
-// Bot de Instagram de Jumalancers: Worker de Cloudflare que recibe los webhooks de Meta
+// Bot de Instagram y Facebook (Messenger) de Jumalancers: Worker de Cloudflare que recibe los webhooks de Meta
 // y contesta con textos fijos (src/respuestas.js); Jev (Workers AI) solo elige el tema.
 import * as R from "./respuestas.js";
 import * as IG from "./instagram.js";
@@ -55,7 +55,12 @@ export async function opcionPorIA(env, texto) {
   }
 }
 
-const token = async (env) => env.IG_TOKEN;
+/** Cuenta que contesta: Instagram (@jumalancers) o la página de Facebook (Messenger). Mismas respuestas en las dos. */
+export function canal(env, objeto) {
+  if (objeto === "instagram") return { red: "instagram", id: env.IG_USER_ID, token: env.IG_TOKEN };
+  if (objeto === "page" && env.FB_PAGE_ID && env.FB_PAGE_TOKEN) return { red: "facebook", id: env.FB_PAGE_ID, token: env.FB_PAGE_TOKEN };
+  return null;
+}
 
 /** Marca un id como procesado; devuelve false si ya se había visto (Meta reintenta webhooks). */
 async function primeraVez(env, id) {
@@ -68,16 +73,16 @@ async function primeraVez(env, id) {
 /** Texto con los links escritos al final (respaldo si Instagram rechaza los botones de link). */
 const conLinks = (texto, enlaces) => `${texto}\n\n${enlaces.map((e) => `${e.title}: ${e.url}`).join("\n")}`;
 
-async function mandar(env, destinatario, { texto, botones, enlaces }) {
+async function mandar(env, c, destinatario, { texto, botones, enlaces }) {
   await env.BOT_KV.put(`envio:${destinatario}`, String(Date.now()), { expirationTtl: 3600 });
-  const base = { token: await token(env), igUserId: env.IG_USER_ID, destinatario };
+  const base = { token: c.token, igUserId: c.id, destinatario };
   const registrar = async (r) => r?.message_id && env.BOT_KV.put(`bot:${r.message_id}`, "1", { expirationTtl: 3600 });
 
   const intentos = [];
   if (!enlaces?.length) intentos.push(() => IG.enviarMensaje({ ...base, texto, botones }));
   else {
     // 1) links y botones en un solo mensaje (se salta si Instagram ya lo rechazó antes)
-    if (!(await env.BOT_KV.get("sin-botones-en-plantilla"))) intentos.push(() => IG.enviarMensaje({ ...base, texto, botones, enlaces }));
+    if (!(await env.BOT_KV.get(`sin-botones-en-plantilla:${c.red}`))) intentos.push(() => IG.enviarMensaje({ ...base, texto, botones, enlaces }));
     // 2) links en un mensaje y los botones en otro corto
     intentos.push(async () => {
       const r = await IG.enviarMensaje({ ...base, texto, enlaces });
@@ -97,20 +102,20 @@ async function mandar(env, destinatario, { texto, botones, enlaces }) {
     } catch (e) {
       error = e;
       console.error("envio", i, e.message);
-      if (i === 0 && enlaces?.length && botones?.length) await env.BOT_KV.put("sin-botones-en-plantilla", "1", { expirationTtl: 30 * DIA });
+      if (i === 0 && enlaces?.length && botones?.length) await env.BOT_KV.put(`sin-botones-en-plantilla:${c.red}`, "1", { expirationTtl: 30 * DIA });
     }
   }
   throw error;
 }
 
-async function responderOpcion(env, usuario, opcion) {
+async function responderOpcion(env, c, usuario, opcion) {
   const o = R.OPCIONES[opcion] || R.OPCIONES.MENU;
   if (o.pausar) await env.BOT_KV.put(`pausa:${usuario}`, "1", { expirationTtl: DIA });
-  return mandar(env, usuario, { texto: o.texto, enlaces: o.enlaces, botones: o.botones ? R.BOTONES[o.botones] : undefined });
+  return mandar(env, c, usuario, { texto: o.texto, enlaces: o.enlaces, botones: o.botones ? R.BOTONES[o.botones] : undefined });
 }
 
 /** Un evento de entry[].messaging (DM). */
-export async function procesarMensaje(env, ev, cuentaId) {
+export async function procesarMensaje(env, c, ev, cuentaId) {
   const m = ev.message;
   if (!m || m.is_deleted || m.is_unsupported) return;
 
@@ -129,9 +134,8 @@ export async function procesarMensaje(env, ev, cuentaId) {
   if (await env.BOT_KV.get(`pausa:${usuario}`)) return;
 
   // "Visto" y "escribiendo…" de inmediato, para que se note que ya se está contestando.
-  const t = await token(env);
   for (const accion of ["mark_seen", "typing_on"]) {
-    IG.accion({ token: t, igUserId: env.IG_USER_ID, destinatario: usuario, accion }).catch((e) => console.error("accion", e.message));
+    IG.accion({ token: c.token, igUserId: c.id, destinatario: usuario, accion }).catch((e) => console.error("accion", e.message));
   }
 
   // Orden: botón tocado → mensajes cortos ("hola", "precios") por palabra clave, sin esperar a la IA
@@ -139,47 +143,53 @@ export async function procesarMensaje(env, ev, cuentaId) {
   const texto = m.text || "";
   const corto = palabras(texto).length <= 2;
   const opcion = m.quick_reply?.payload || (corto && opcionPorTexto(texto)) || (await opcionPorIA(env, texto)) || opcionPorTexto(texto);
-  if (opcion) return responderOpcion(env, usuario, opcion);
+  if (opcion) return responderOpcion(env, c, usuario, opcion);
 
   // No entendió: manda el menú como máximo una vez cada 12 h, para no estorbar si la plática sigue contigo.
   const k = `nolo:${usuario}`;
   if (await env.BOT_KV.get(k)) return;
   await env.BOT_KV.put(k, "1", { expirationTtl: DIA / 2 });
-  return mandar(env, usuario, { texto: R.MENSAJE_NO_ENTENDI, botones: R.BOTONES.menu });
+  return mandar(env, c, usuario, { texto: R.MENSAJE_NO_ENTENDI, botones: R.BOTONES.menu });
 }
 
-/** Un cambio de entry[].changes con field "comments". */
-export async function procesarComentario(env, v, cuentaId) {
+/** Un comentario nuevo: { id, text, from } (Instagram "comments" o Facebook "feed"). */
+export async function procesarComentario(env, c, v, cuentaId) {
   const id = v?.comment_id || v?.id; // inicio de sesión unificado manda "comment_id"
   if (!id || !v.text) return;
-  if (v.from?.id === cuentaId || v.from?.id === env.IG_USER_ID) return; // tus propias respuestas no disparan el bot
+  if (v.from?.id === cuentaId || v.from?.id === c.id) return; // tus propias respuestas no disparan el bot
   if (!comentarioActiva(v.text)) return;
   if (!(await primeraVez(env, `c:${id}`))) return;
-  const t = await token(env);
+  const t = c.token;
   const publica = R.RESPUESTAS_PUBLICAS[Math.floor(Math.random() * R.RESPUESTAS_PUBLICAS.length)];
   const dm = R.DM_POR_COMENTARIO;
   const privada = () =>
-    IG.respuestaPrivada({ token: t, igUserId: env.IG_USER_ID, comentarioId: id, texto: dm.texto, enlaces: dm.enlaces }).catch((e) => {
+    IG.respuestaPrivada({ token: t, igUserId: c.id, comentarioId: id, texto: dm.texto, enlaces: dm.enlaces }).catch((e) => {
       console.error("privada con enlaces", e.message);
-      return IG.respuestaPrivada({ token: t, igUserId: env.IG_USER_ID, comentarioId: id, texto: conLinks(dm.texto, dm.enlaces) });
+      return IG.respuestaPrivada({ token: t, igUserId: c.id, comentarioId: id, texto: conLinks(dm.texto, dm.enlaces) });
     });
   const resultados = await Promise.allSettled([
     privada(),
-    IG.responderComentario({ token: t, comentarioId: id, texto: publica }),
+    IG.responderComentario({ token: t, comentarioId: id, texto: publica, facebook: c.red === "facebook" }),
   ]);
   for (const r of resultados) if (r.status === "rejected") console.error("comentario", id, r.reason?.message);
 }
 
+/** Comentario de Facebook (campo "feed") en el mismo formato que los de Instagram; null si no es un comentario nuevo. */
+const comentarioFacebook = (v) =>
+  v?.item === "comment" && v.verb === "add" ? { comment_id: v.comment_id, text: v.message, from: v.from } : null;
+
 export async function procesar(env, payload) {
-  if (payload?.object !== "instagram") return;
+  const c = canal(env, payload?.object);
+  if (!c) return;
   for (const entry of payload.entry || []) {
     const cuentaId = entry.id;
     for (const ev of entry.messaging || []) {
-      try { await procesarMensaje(env, ev, cuentaId); } catch (e) { console.error("mensaje", e.message); }
+      try { await procesarMensaje(env, c, ev, cuentaId); } catch (e) { console.error("mensaje", c.red, e.message); }
     }
     for (const ch of entry.changes || []) {
-      if (ch.field !== "comments") continue;
-      try { await procesarComentario(env, ch.value, cuentaId); } catch (e) { console.error("comentario", e.message); }
+      const v = c.red === "facebook" ? (ch.field === "feed" ? comentarioFacebook(ch.value) : null) : ch.field === "comments" ? ch.value : null;
+      if (!v) continue;
+      try { await procesarComentario(env, c, v, cuentaId); } catch (e) { console.error("comentario", c.red, e.message); }
     }
   }
 }

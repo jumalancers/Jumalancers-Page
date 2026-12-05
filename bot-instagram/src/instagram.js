@@ -1,5 +1,6 @@
-// Llamadas a la API de Instagram con "inicio de sesión unificado" (graph.facebook.com).
-// Siempre se usa el ID de la cuenta de Instagram en la ruta (no /me) y el token de usuario del sistema del portafolio.
+// Llamadas a la API de Meta (graph.facebook.com) para Instagram ("inicio de sesión unificado") y Messenger.
+// En la ruta va el ID de la cuenta que contesta: la de Instagram (token de usuario del sistema)
+// o la página de Facebook (token de la página). Los mensajes tienen la misma forma en las dos.
 export const API = "https://graph.facebook.com/v27.0";
 
 async function post(url, token, body) {
@@ -24,7 +25,7 @@ export function armarMensaje({ texto, botones, enlaces }) {
 
 /** DM a un usuario (dentro de la ventana de 24 h). */
 export function enviarMensaje({ token, igUserId, destinatario, ...contenido }) {
-  return post(`${API}/${igUserId}/messages`, token, { recipient: { id: destinatario }, message: armarMensaje(contenido) });
+  return post(`${API}/${igUserId}/messages`, token, { recipient: { id: destinatario }, messaging_type: "RESPONSE", message: armarMensaje(contenido) });
 }
 
 /** "Visto" y "escribiendo…" mientras el bot decide qué contestar. */
@@ -37,7 +38,7 @@ export function respuestaPrivada({ token, igUserId, comentarioId, ...contenido }
   return post(`${API}/${igUserId}/messages`, token, { recipient: { comment_id: comentarioId }, message: armarMensaje(contenido) });
 }
 
-/** Respuesta pública a un comentario. */
-export function responderComentario({ token, comentarioId, texto }) {
-  return post(`${API}/${comentarioId}/replies`, token, { message: texto });
+/** Respuesta pública a un comentario (Instagram: /replies; Facebook: /comments). */
+export function responderComentario({ token, comentarioId, texto, facebook = false }) {
+  return post(`${API}/${comentarioId}/${facebook ? "comments" : "replies"}`, token, { message: texto });
 }

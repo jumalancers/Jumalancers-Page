@@ -162,7 +162,7 @@ test("si Instagram no acepta enlaces y botones juntos, los manda en dos mensajes
   assert.equal(llamadas.length, 2);
   assert.equal(textoDe(llamadas[0]), R.OPCIONES.PRECIOS.texto);
   assert.equal(llamadas[1].body.message.text, R.MENSAJE_MAS);
-  assert.ok(await env.BOT_KV.get("sin-botones-en-plantilla"));
+  assert.ok(await env.BOT_KV.get("sin-botones-en-plantilla:instagram"));
 });
 
 test("si Instagram rechaza los enlaces, manda texto con los links escritos", async () => {
@@ -275,4 +275,45 @@ test("IA: si Jev falla, se usan las palabras clave", async () => {
 
 test("cada tema de la IA existe como respuesta", () => {
   for (const t of Object.keys(R.TEMAS_IA)) if (t !== "NINGUNO") assert.ok(R.OPCIONES[t], t);
+});
+
+// ───────── Facebook (Messenger y comentarios de la página) ─────────
+const PAGINA = "1034402563078691";
+const fbEnv = () => Object.assign(env, { FB_PAGE_ID: PAGINA, FB_PAGE_TOKEN: "tok-fb" });
+
+test("Facebook: un DM en Messenger contesta desde la página", async () => {
+  fbEnv();
+  const p = { object: "page", entry: [{ id: PAGINA, messaging: [{ sender: { id: "psid1" }, recipient: { id: PAGINA }, message: { mid: "fb-1", text: "hola" } }] }] };
+  await procesar(env, p);
+  assert.equal(llamadas.length, 1);
+  assert.ok(llamadas[0].url.includes(`/${PAGINA}/messages`));
+  assert.equal(llamadas[0].body.recipient.id, "psid1");
+  assert.equal(llamadas[0].body.messaging_type, "RESPONSE");
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.MENU.texto);
+});
+
+test("Facebook: comentario con PÁGINA en un post → DM privado + respuesta pública en /comments", async () => {
+  fbEnv();
+  const p = { object: "page", entry: [{ id: PAGINA, changes: [{ field: "feed", value: { item: "comment", verb: "add", comment_id: "111_222", post_id: "111", message: "Página porfa", from: { id: "persona", name: "X" } } }] }] };
+  await procesar(env, p);
+  assert.equal(llamadas.length, 2);
+  assert.ok(llamadas.some((l) => l.url.endsWith(`/${PAGINA}/messages`) && l.body.recipient.comment_id === "111_222"));
+  assert.ok(llamadas.some((l) => l.url.endsWith("/111_222/comments")));
+});
+
+test("Facebook: comentarios de la propia página, ediciones o reacciones no disparan el bot", async () => {
+  fbEnv();
+  const cambios = [
+    { field: "feed", value: { item: "comment", verb: "add", comment_id: "1_1", message: "info", from: { id: PAGINA } } },
+    { field: "feed", value: { item: "comment", verb: "edited", comment_id: "1_2", message: "info", from: { id: "p" } } },
+    { field: "feed", value: { item: "reaction", verb: "add", from: { id: "p" } } },
+  ];
+  await procesar(env, { object: "page", entry: [{ id: PAGINA, changes: cambios }] });
+  assert.equal(llamadas.length, 0);
+});
+
+test("Facebook: sin token de la página, se ignora", async () => {
+  const p = { object: "page", entry: [{ id: PAGINA, messaging: [{ sender: { id: "psid1" }, recipient: { id: PAGINA }, message: { mid: "fb-2", text: "hola" } }] }] };
+  await procesar(env, p);
+  assert.equal(llamadas.length, 0);
 });
