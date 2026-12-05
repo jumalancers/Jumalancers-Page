@@ -1,6 +1,6 @@
-# Bot de Instagram de Jumalancers
+# Bot de Instagram y Facebook de Jumalancers
 
-Bot para la cuenta @jumalancers: respuestas fijas, y Jev (IA) solo para entender de qué tema le hablan. Corre como Worker de Cloudflare (gratis) y usa la API oficial de Instagram.
+Bot para @jumalancers en Instagram y la página Jumalancers en Facebook (Messenger y comentarios): respuestas fijas, y Jev (IA) solo para entender de qué tema le hablan. Corre como Worker de Cloudflare (gratis) y usa la API oficial de Instagram.
 
 ## Qué hace
 
@@ -23,42 +23,32 @@ Los textos, los temas de Jev, las palabras clave y los botones están en **`src/
 
 Jev se paga con créditos prepagados de AI Gateway (Cloudflare → AI → AI Gateway → *Credits*): unos 830 tokens por mensaje, alrededor de $0.00003 USD.
 
-## Estado de la instalación
-- Worker publicado: `https://jumalancers-bot-instagram.jumalancers.workers.dev` (webhook en `/webhook`).
-- KV `BOT_KV` creada y el ID de Instagram (`17841479979724915`) ya están en `wrangler.toml`.
+## Estado de la instalación (funcionando desde el 2026-12-05)
+- Worker: `https://jumalancers-bot-instagram.jumalancers.workers.dev` (webhook en `/webhook`).
+- App de Meta **Jumalancers Bot** (ID `1743969830409398`, portafolio Jumalancers), **publicada (modo Live)**. En modo desarrollo Facebook no manda los comentarios de la página.
+- Ojo: en el portafolio hay **dos apps llamadas "Jumalancers Bot"**. La buena es la que ofrece los permisos `pages_*` e `instagram_*` al generar tokens; la otra es una app vieja.
+- Instagram: cuenta `17841479979724915`, suscrita a `messages` y `comments`.
+- Facebook: página `1034402563078691`, suscrita a `feed`, `messages` y `message_echoes`.
 
-## Pasos que faltan
+### Secretos (se cargan desde esta carpeta con `pnpm dlx wrangler secret put <NOMBRE>`)
+| Secreto | Qué es |
+|---|---|
+| `VERIFY_TOKEN` | Palabra secreta del webhook (la misma que está en la app de Meta) |
+| `APP_SECRET` | App Secret (Configuración → Básica) |
+| `IG_TOKEN` | Token de usuario del sistema de "API setup with Unified login" (Instagram, no caduca) |
+| `FB_SYSTEM_TOKEN` | Token del usuario del sistema **Bot Jumalancers** (business.facebook.com → Usuarios del sistema), sin caducidad, con `pages_show_list`, `pages_messaging`, `pages_manage_metadata`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_engagement`. El bot saca de él el token de la página y lo guarda 12 h en la KV |
+| `FB_PAGE_TOKEN` | Respaldo. El botón "Generar" de Messenger solo da `pages_messaging`: sirve para DMs, **no para comentarios** |
 
-### 1. Instagram
-- Configuración → Mensajes → Controles de mensajes → activa **Permitir acceso a los mensajes**.
-
-### 2. App de Meta (developers.facebook.com)
-Las apps nuevas usan la **API de Instagram con inicio de sesión unificado** (no la de "inicio de sesión con Instagram"): llamadas a `graph.facebook.com`, sin página de Facebook, con un token de usuario del sistema que no caduca.
-1. Crear app con el caso de uso **"Administrar mensajes y contenido en Instagram"**, conectada desde el inicio al portafolio comercial **Jumalancers**.
-2. Permisos: `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`.
-3. En **Roles**, invitar a @jumalancers como **evaluador de Instagram** y aceptar en instagram.com → Configuración → Permisos de sitios web → Apps y sitios web → Invitaciones de evaluador.
-4. En **API setup with Unified login**: crear la configuración, **generar el token** (se muestra una sola vez) y copiar el **App Secret** de Configuración → Básica.
-
-### 3. Secretos en Cloudflare (desde esta carpeta)
+### Revisar la conexión con Meta
 ```bash
-pnpm dlx wrangler secret put VERIFY_TOKEN   # una palabra secreta que inventas (la pides en el paso 4)
-pnpm dlx wrangler secret put APP_SECRET     # App Secret de la app de Meta
-pnpm dlx wrangler secret put IG_TOKEN       # token de usuario del sistema
+curl -s https://jumalancers-bot-instagram.jumalancers.workers.dev/diagnostico -H "x-verify: <VERIFY_TOKEN>"
 ```
+Dice qué permisos tiene el token de la página, a qué está suscrita la página y la cuenta de Instagram, y si puede leer comentarios. No muestra tokens. Con `?suscribir=1` vuelve a suscribir la página a `feed`, `messages` y `message_echoes`.
 
-### 4. Webhook (en la app de Meta)
-- URL de devolución: `https://jumalancers-bot-instagram.jumalancers.workers.dev/webhook`
-- Token de verificación: la palabra de `VERIFY_TOKEN`.
-- Campos: **`messages`** y **`comments`**.
-- Suscribir la cuenta: `POST https://graph.facebook.com/v27.0/17841479979724915/subscribed_apps?subscribed_fields=messages,comments&access_token=<IG_TOKEN>`.
-
-### 5. Probar
-Desde **otra** cuenta de Instagram: manda *hola*, *¿tienen descuentos?* y comenta **PÁGINA** en un post. Mira en vivo con `pnpm run logs`.
-
-> Meta dice que los webhooks llegan a apps "publicadas o Live"; si en modo desarrollo no llegan, hay que publicar la app (pide una URL de política de privacidad).
+En los registros (`pnpm run logs`) cada comentario o cambio deja una línea como `cambio facebook feed comment add otra persona con palabra clave`, para ver qué llegó y por qué se contestó o no.
 
 ## Mantenimiento
-- **Token:** el de usuario del sistema no caduca. Deja de servir si quitas la app o mueves @jumalancers a otro portafolio; en ese caso genera otro y vuelve a cargar `IG_TOKEN`.
+- **Tokens:** los de usuario del sistema no caducan. Dejan de servir si quitas la app, revocas los tokens o mueves la cuenta o la página a otro portafolio; en ese caso genera otro y vuelve a cargar `IG_TOKEN` o `FB_SYSTEM_TOKEN`.
 - **Pruebas:** `pnpm test` revisa la lógica sin tocar Instagram (palabras clave, Jev simulado, pausas, límites de 1000 bytes y 20 caracteres por botón, firma del webhook).
 - **Publicar cambios:** `pnpm run deploy`.
 - **Costo:** Workers y KV gratis para este volumen; Jev con créditos de AI Gateway; la API de Instagram no cobra.

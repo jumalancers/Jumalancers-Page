@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 # ID de tu cuenta profesional de Instagram (no es secreto). Lo muestra Meta al agregar la cuenta.
 [vars]
 IG_USER_ID = "17841479979724915"
-# Página de Facebook "Jumalancers" (Messenger y comentarios). Sin FB_PAGE_TOKEN, Facebook se ignora.
+# Página de Facebook "Jumalancers" (Messenger y comentarios). Sin FB_SYSTEM_TOKEN ni FB_PAGE_TOKEN, Facebook se ignora.
 FB_PAGE_ID = "1034402563078691"
 
 # Base de datos clave-valor para recordar pausas, mensajes vistos y el token renovado.
@@ -22,4 +22,5 @@ binding = "AI"
 #   pnpm dlx wrangler secret put APP_SECRET     → App Secret de tu app de Meta
 #   pnpm dlx wrangler secret put VERIFY_TOKEN   → una palabra secreta que tú inventas para el webhook
 #   pnpm dlx wrangler secret put IG_TOKEN       → token de usuario del sistema (se genera en la app de Meta)
-#   pnpm dlx wrangler secret put FB_PAGE_TOKEN  → token de la página de Facebook (Messenger → Configuración de la API)
+#   pnpm dlx wrangler secret put FB_SYSTEM_TOKEN → token del usuario del sistema "Bot Jumalancers" (no caduca); el bot saca de él el token de la página
+#   pnpm dlx wrangler secret put FB_PAGE_TOKEN   → respaldo: token de la página (el de Messenger solo trae pages_messaging, no sirve para comentarios)

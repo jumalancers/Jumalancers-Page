@@ -317,3 +317,25 @@ test("Facebook: sin token de la página, se ignora", async () => {
   await procesar(env, p);
   assert.equal(llamadas.length, 0);
 });
+
+test("Facebook: con FB_SYSTEM_TOKEN pide el token de la página una vez y lo reutiliza", async () => {
+  Object.assign(env, { FB_PAGE_ID: PAGINA, FB_SYSTEM_TOKEN: "tok-sistema" });
+  const original = globalThis.fetch;
+  let pedidos = 0;
+  const autorizaciones = [];
+  globalThis.fetch = async (url, init) => {
+    if (init?.headers?.Authorization) autorizaciones.push(init.headers.Authorization);
+    if (String(url).includes("fields=access_token")) {
+      pedidos++;
+      assert.ok(String(url).includes("tok-sistema"));
+      return new Response(JSON.stringify({ access_token: "tok-pagina", id: PAGINA }), { status: 200 });
+    }
+    return original(url, init);
+  };
+  const p = (mid) => ({ object: "page", entry: [{ id: PAGINA, messaging: [{ sender: { id: "psid1" }, recipient: { id: PAGINA }, message: { mid, text: "precios" } }] }] });
+  await procesar(env, p("fb-s1"));
+  await procesar(env, p("fb-s2"));
+  assert.equal(pedidos, 1);
+  assert.ok(llamadas.length >= 2);
+  assert.ok(autorizaciones.length >= 2 && autorizaciones.every((a) => a === "Bearer tok-pagina"));
+});

@@ -56,10 +56,34 @@ export async function opcionPorIA(env, texto) {
 }
 
 /** Cuenta que contesta: Instagram (@jumalancers) o la página de Facebook (Messenger). Mismas respuestas en las dos. */
-export function canal(env, objeto) {
+export async function canal(env, objeto) {
   if (objeto === "instagram") return { red: "instagram", id: env.IG_USER_ID, token: env.IG_TOKEN };
-  if (objeto === "page" && env.FB_PAGE_ID && env.FB_PAGE_TOKEN) return { red: "facebook", id: env.FB_PAGE_ID, token: env.FB_PAGE_TOKEN };
-  return null;
+  if (objeto !== "page" || !env.FB_PAGE_ID) return null;
+  const token = await tokenPagina(env);
+  return token ? { red: "facebook", id: env.FB_PAGE_ID, token } : null;
+}
+
+/**
+ * Token de la página de Facebook. Con FB_SYSTEM_TOKEN (usuario del sistema, no caduca) se lo pide a Meta
+ * y lo guarda 12 h en la KV; si no hay o falla, usa FB_PAGE_TOKEN.
+ */
+export async function tokenPagina(env) {
+  if (!env.FB_SYSTEM_TOKEN) return env.FB_PAGE_TOKEN || null;
+  const k = "token-pagina";
+  const guardado = await env.BOT_KV.get(k);
+  if (guardado) return guardado;
+  try {
+    const r = await fetch(`${IG.API}/${env.FB_PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(env.FB_SYSTEM_TOKEN)}`);
+    const d = await r.json();
+    if (d.access_token) {
+      await env.BOT_KV.put(k, d.access_token, { expirationTtl: DIA / 2 });
+      return d.access_token;
+    }
+    console.error("token de página", d.error?.message);
+  } catch (e) {
+    console.error("token de página", e.message);
+  }
+  return env.FB_PAGE_TOKEN || null;
 }
 
 /** Marca un id como procesado; devuelve false si ya se había visto (Meta reintenta webhooks). */
@@ -179,7 +203,7 @@ const comentarioFacebook = (v) =>
   v?.item === "comment" && v.verb === "add" ? { comment_id: v.comment_id, text: v.message, from: v.from } : null;
 
 export async function procesar(env, payload) {
-  const c = canal(env, payload?.object);
+  const c = await canal(env, payload?.object);
   if (!c) return;
   for (const entry of payload.entry || []) {
     const cuentaId = entry.id;
@@ -187,17 +211,49 @@ export async function procesar(env, payload) {
       try { await procesarMensaje(env, c, ev, cuentaId); } catch (e) { console.error("mensaje", c.red, e.message); }
     }
     for (const ch of entry.changes || []) {
-      const v = c.red === "facebook" ? (ch.field === "feed" ? comentarioFacebook(ch.value) : null) : ch.field === "comments" ? ch.value : null;
+      // Registro breve (sin el texto) para saber qué llega y por qué se ignora; se ve con `pnpm run logs`.
+      const cv = ch.value || {};
+      const de = cv.from?.id === cuentaId || cv.from?.id === c.id ? "la cuenta" : cv.from ? "otra persona" : "sin autor";
+      console.log("cambio", c.red, ch.field, cv.item || "-", cv.verb || "-", de, comentarioActiva(cv.message ?? cv.text) ? "con palabra clave" : "sin palabra clave");
+      const v =c.red === "facebook" ? (ch.field === "feed" ? comentarioFacebook(ch.value) : null) : ch.field === "comments" ? ch.value : null;
       if (!v) continue;
       try { await procesarComentario(env, c, v, cuentaId); } catch (e) { console.error("comentario", c.red, e.message); }
     }
   }
 }
 
+/**
+ * Revisión (GET /diagnostico con cabecera x-verify = VERIFY_TOKEN): qué ve Meta con los tokens. No muestra tokens.
+ * Con ?suscribir=1 vuelve a suscribir la página a feed, messages y message_echoes.
+ */
+async function diagnostico(env, suscribir) {
+  const llamar = async (ruta, token, method = "GET") => {
+    try {
+      const r = await fetch(`${IG.API}/${ruta}${ruta.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(token)}`, { method });
+      return await r.json();
+    } catch (e) { return { error: e.message }; }
+  };
+  const fb = await tokenPagina(env);
+  const salida = { tokenDePagina: env.FB_SYSTEM_TOKEN ? "desde FB_SYSTEM_TOKEN" : env.FB_PAGE_TOKEN ? "FB_PAGE_TOKEN" : "ninguno" };
+  if (env.FB_SYSTEM_TOKEN) salida.permisosSistemaFacebook = await llamar("me/permissions", env.FB_SYSTEM_TOKEN);
+  if (fb) {
+    if (suscribir) salida.suscribir = await llamar(`${env.FB_PAGE_ID}/subscribed_apps?subscribed_fields=feed,messages,message_echoes`, fb, "POST");
+    const dbg = await llamar(`debug_token?input_token=${encodeURIComponent(fb)}`, fb);
+    const d = dbg.data || {};
+    salida.tokenInfo = dbg.error || { tipo: d.type, valido: d.is_valid, caduca: d.expires_at, permisos: d.scopes, detalle: d.granular_scopes };
+    salida.pagina = await llamar(`${env.FB_PAGE_ID}?fields=id,name`, fb);
+    salida.suscripcionPagina = await llamar(`${env.FB_PAGE_ID}/subscribed_apps`, fb);
+    salida.leerComentarios = await llamar(`${env.FB_PAGE_ID}/feed?limit=2&fields=id,comments.limit(3).summary(true){id,created_time}`, fb);
+  }
+  salida.suscripcionInstagram = await llamar(`${env.IG_USER_ID}/subscribed_apps`, env.IG_TOKEN);
+  return Response.json(salida);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("Bot de Instagram de Jumalancers: activo", { status: 200 });
+    if (url.pathname === "/diagnostico" && env.VERIFY_TOKEN && request.headers.get("x-verify") === env.VERIFY_TOKEN) return diagnostico(env, url.searchParams.has("suscribir"));
     if (url.pathname !== "/webhook") return new Response("No encontrado", { status: 404 });
 
     // Verificación que hace Meta al registrar el webhook.
