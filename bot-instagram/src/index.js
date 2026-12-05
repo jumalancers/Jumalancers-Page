@@ -41,7 +41,7 @@ export async function opcionPorIA(env, texto) {
       state: { mensaje: texto.slice(0, 1000) },
       questions: { tema: { type: "choice", instructions: R.IA_INSTRUCCIONES, criteria: R.TEMAS_IA } },
     });
-    const limite = new Promise((_, no) => setTimeout(() => no(new Error("tiempo agotado")), 4000));
+    const limite = new Promise((_, no) => setTimeout(() => no(new Error("tiempo agotado")), 3500));
     const crudo = await Promise.race([consulta, limite]);
     const r = (crudo?.result ?? crudo)?.answers?.tema; // Workers AI la envuelve en { state, result }
     const tema = r?.choice;
@@ -65,17 +65,48 @@ async function primeraVez(env, id) {
   return true;
 }
 
-async function mandar(env, destinatario, texto, botones) {
+/** Texto con los links escritos al final (respaldo si Instagram rechaza los botones de link). */
+const conLinks = (texto, enlaces) => `${texto}\n\n${enlaces.map((e) => `${e.title}: ${e.url}`).join("\n")}`;
+
+async function mandar(env, destinatario, { texto, botones, enlaces }) {
   await env.BOT_KV.put(`envio:${destinatario}`, String(Date.now()), { expirationTtl: 3600 });
-  const r = await IG.enviarMensaje({ token: await token(env), igUserId: env.IG_USER_ID, destinatario, texto, botones });
-  if (r?.message_id) await env.BOT_KV.put(`bot:${r.message_id}`, "1", { expirationTtl: 3600 });
-  return r;
+  const base = { token: await token(env), igUserId: env.IG_USER_ID, destinatario };
+  const registrar = async (r) => r?.message_id && env.BOT_KV.put(`bot:${r.message_id}`, "1", { expirationTtl: 3600 });
+
+  const intentos = [];
+  if (!enlaces?.length) intentos.push(() => IG.enviarMensaje({ ...base, texto, botones }));
+  else {
+    // 1) links y botones en un solo mensaje (se salta si Instagram ya lo rechazó antes)
+    if (!(await env.BOT_KV.get("sin-botones-en-plantilla"))) intentos.push(() => IG.enviarMensaje({ ...base, texto, botones, enlaces }));
+    // 2) links en un mensaje y los botones en otro corto
+    intentos.push(async () => {
+      const r = await IG.enviarMensaje({ ...base, texto, enlaces });
+      if (botones?.length) await IG.enviarMensaje({ ...base, texto: R.MENSAJE_MAS, botones }).then(registrar, (e) => console.error("botones", e.message));
+      return r;
+    });
+    // 3) texto normal con los links escritos
+    intentos.push(() => IG.enviarMensaje({ ...base, texto: conLinks(texto, enlaces), botones }));
+  }
+
+  let error;
+  for (const [i, intento] of intentos.entries()) {
+    try {
+      const r = await intento();
+      await registrar(r);
+      return r;
+    } catch (e) {
+      error = e;
+      console.error("envio", i, e.message);
+      if (i === 0 && enlaces?.length && botones?.length) await env.BOT_KV.put("sin-botones-en-plantilla", "1", { expirationTtl: 30 * DIA });
+    }
+  }
+  throw error;
 }
 
 async function responderOpcion(env, usuario, opcion) {
   const o = R.OPCIONES[opcion] || R.OPCIONES.MENU;
   if (o.pausar) await env.BOT_KV.put(`pausa:${usuario}`, "1", { expirationTtl: DIA });
-  return mandar(env, usuario, o.texto, o.botones ? R.BOTONES[o.botones] : undefined);
+  return mandar(env, usuario, { texto: o.texto, enlaces: o.enlaces, botones: o.botones ? R.BOTONES[o.botones] : undefined });
 }
 
 /** Un evento de entry[].messaging (DM). */
@@ -97,15 +128,24 @@ export async function procesarMensaje(env, ev, cuentaId) {
   if (m.mid && !(await primeraVez(env, m.mid))) return;
   if (await env.BOT_KV.get(`pausa:${usuario}`)) return;
 
-  // Orden: botón tocado → Jev (entiende mejor la intención) → palabras clave (respaldo si Jev falla o duda).
-  const opcion = m.quick_reply?.payload || (await opcionPorIA(env, m.text)) || opcionPorTexto(m.text || "");
+  // "Visto" y "escribiendo…" de inmediato, para que se note que ya se está contestando.
+  const t = await token(env);
+  for (const accion of ["mark_seen", "typing_on"]) {
+    IG.accion({ token: t, igUserId: env.IG_USER_ID, destinatario: usuario, accion }).catch((e) => console.error("accion", e.message));
+  }
+
+  // Orden: botón tocado → mensajes cortos ("hola", "precios") por palabra clave, sin esperar a la IA
+  // → Jev (entiende mejor las preguntas) → palabras clave (respaldo si Jev falla o duda).
+  const texto = m.text || "";
+  const corto = palabras(texto).length <= 2;
+  const opcion = m.quick_reply?.payload || (corto && opcionPorTexto(texto)) || (await opcionPorIA(env, texto)) || opcionPorTexto(texto);
   if (opcion) return responderOpcion(env, usuario, opcion);
 
   // No entendió: manda el menú como máximo una vez cada 12 h, para no estorbar si la plática sigue contigo.
   const k = `nolo:${usuario}`;
   if (await env.BOT_KV.get(k)) return;
   await env.BOT_KV.put(k, "1", { expirationTtl: DIA / 2 });
-  return mandar(env, usuario, R.MENSAJE_NO_ENTENDI, R.BOTONES.menu);
+  return mandar(env, usuario, { texto: R.MENSAJE_NO_ENTENDI, botones: R.BOTONES.menu });
 }
 
 /** Un cambio de entry[].changes con field "comments". */
@@ -117,8 +157,14 @@ export async function procesarComentario(env, v, cuentaId) {
   if (!(await primeraVez(env, `c:${id}`))) return;
   const t = await token(env);
   const publica = R.RESPUESTAS_PUBLICAS[Math.floor(Math.random() * R.RESPUESTAS_PUBLICAS.length)];
+  const dm = R.DM_POR_COMENTARIO;
+  const privada = () =>
+    IG.respuestaPrivada({ token: t, igUserId: env.IG_USER_ID, comentarioId: id, texto: dm.texto, enlaces: dm.enlaces }).catch((e) => {
+      console.error("privada con enlaces", e.message);
+      return IG.respuestaPrivada({ token: t, igUserId: env.IG_USER_ID, comentarioId: id, texto: conLinks(dm.texto, dm.enlaces) });
+    });
   const resultados = await Promise.allSettled([
-    IG.respuestaPrivada({ token: t, igUserId: env.IG_USER_ID, comentarioId: id, texto: R.DM_POR_COMENTARIO }),
+    privada(),
     IG.responderComentario({ token: t, comentarioId: id, texto: publica }),
   ]);
   for (const r of resultados) if (r.status === "rejected") console.error("comentario", id, r.reason?.message);

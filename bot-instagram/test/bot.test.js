@@ -6,7 +6,12 @@ import * as R from "../src/respuestas.js";
 
 const CUENTA = "17841400000000000";
 let llamadas;
+let acciones;
 let env;
+let fallar; // (body) => true para simular un rechazo de Instagram
+
+/** Texto de un mensaje enviado, sea texto normal o plantilla con enlaces. */
+const textoDe = (l) => l.body.message.text ?? l.body.message.attachment?.payload?.text;
 
 function kv() {
   const m = new Map();
@@ -15,9 +20,14 @@ function kv() {
 
 beforeEach(() => {
   llamadas = [];
+  acciones = [];
+  fallar = () => false;
   let n = 0;
   globalThis.fetch = async (url, init) => {
-    llamadas.push({ url: String(url), body: init?.body ? JSON.parse(init.body) : null });
+    const body = init?.body ? JSON.parse(init.body) : null;
+    if (body?.sender_action) return acciones.push(body.sender_action), new Response("{}", { status: 200 });
+    if (fallar(body)) return new Response(JSON.stringify({ error: { message: "rechazado" } }), { status: 400 });
+    llamadas.push({ url: String(url), body });
     return new Response(JSON.stringify({ message_id: `bot-mid-${++n}`, id: `c-${n}` }), { status: 200 });
   };
   env = { BOT_KV: kv(), IG_USER_ID: CUENTA, IG_TOKEN: "tok", APP_SECRET: "secreto", VERIFY_TOKEN: "verifica" };
@@ -32,9 +42,15 @@ const comentario = (texto, from = "u2", id = "com1") => ({
   entry: [{ id: CUENTA, changes: [{ field: "comments", value: { id, text: texto, from: { id: from, username: "x" } } }] }],
 });
 
-test("los textos caben en el límite de 1000 bytes y los botones en 20 caracteres", () => {
-  const textos = [R.DM_POR_COMENTARIO, R.MENSAJE_NO_ENTENDI, ...R.RESPUESTAS_PUBLICAS, ...Object.values(R.OPCIONES).map((o) => o.texto)];
+test("los textos caben en los límites de Instagram y los botones en 20 caracteres", () => {
+  const textos = [R.MENSAJE_NO_ENTENDI, R.MENSAJE_MAS, ...R.RESPUESTAS_PUBLICAS, ...Object.values(R.OPCIONES).map((o) => o.texto)];
   for (const t of textos) assert.ok(new TextEncoder().encode(t).length <= 1000, `muy largo: ${t.slice(0, 40)}`);
+  for (const o of [R.DM_POR_COMENTARIO, ...Object.values(R.OPCIONES)].filter((o) => o.enlaces)) {
+    assert.ok(o.texto.length <= 640, `con enlaces, máximo 640 caracteres: ${o.texto.slice(0, 40)} (${o.texto.length})`);
+    assert.ok(o.enlaces.length <= 3, o.texto.slice(0, 40));
+    for (const e of o.enlaces) assert.ok(e.title.length <= 20 && e.url.startsWith("https://"), e.title);
+    assert.ok(!/https?:\/\//.test(o.texto), "los links van como botones, no en el texto");
+  }
   for (const [nombre, lista] of Object.entries(R.BOTONES)) {
     assert.ok(lista.length <= 13, nombre);
     for (const b of lista) {
@@ -94,7 +110,8 @@ test("comentario con PÁGINA: DM privado + respuesta pública, una sola vez", as
   assert.equal(llamadas.length, 2);
   const privada = llamadas.find((l) => l.body?.recipient?.comment_id);
   assert.equal(privada.body.recipient.comment_id, "com1");
-  assert.equal(privada.body.message.text, R.DM_POR_COMENTARIO);
+  assert.equal(textoDe(privada), R.DM_POR_COMENTARIO.texto);
+  assert.equal(privada.body.message.attachment.payload.buttons[0].type, "web_url");
   const publica = llamadas.find((l) => l.url.endsWith("/com1/replies"));
   assert.ok(R.RESPUESTAS_PUBLICAS.includes(publica.body.message));
   await procesar(env, comentario("PÁGINA")); // Meta reintenta el mismo webhook
@@ -129,7 +146,38 @@ test("DM 'hola' manda el menú con botones", async () => {
 
 test("tocar el botón Precios manda los precios", async () => {
   await procesar(env, dm("Precios", { quick_reply: { payload: "PRECIOS" } }));
-  assert.equal(llamadas[0].body.message.text, R.OPCIONES.PRECIOS.texto);
+  assert.equal(llamadas.length, 1);
+  const msj = llamadas[0].body.message;
+  assert.equal(msj.attachment.payload.template_type, "button");
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.PRECIOS.texto);
+  assert.deepEqual(msj.attachment.payload.buttons.map((b) => b.url), R.OPCIONES.PRECIOS.enlaces.map((e) => e.url));
+  assert.equal(msj.quick_replies.length, R.BOTONES.despuesDeRespuesta.length);
+  assert.deepEqual(acciones, ["mark_seen", "typing_on"]);
+});
+
+test("si Instagram no acepta enlaces y botones juntos, los manda en dos mensajes y lo recuerda", async () => {
+  fallar = (b) => b?.message?.attachment && b.message.quick_replies;
+  await procesar(env, dm("Precios", { quick_reply: { payload: "PRECIOS" } }));
+  assert.equal(llamadas.length, 2);
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.PRECIOS.texto);
+  assert.equal(llamadas[1].body.message.text, R.MENSAJE_MAS);
+  assert.ok(await env.BOT_KV.get("sin-botones-en-plantilla"));
+});
+
+test("si Instagram rechaza los enlaces, manda texto con los links escritos", async () => {
+  fallar = (b) => Boolean(b?.message?.attachment);
+  await procesar(env, dm("Precios", { quick_reply: { payload: "PRECIOS" } }));
+  assert.equal(llamadas.length, 1);
+  assert.ok(llamadas[0].body.message.text.includes("https://jumalancers.com/#plans"));
+  assert.ok(llamadas[0].body.message.quick_replies.length);
+});
+
+test("mensajes cortos no esperan a la IA", async () => {
+  let usada = false;
+  env.AI = { run: async () => ((usada = true), { answers: { tema: { choice: "NINGUNO", confidence: 1 } } }) };
+  await procesar(env, dm("hola"));
+  assert.equal(usada, false);
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.MENU.texto);
 });
 
 test("'hablar con alguien' pausa el bot 24 h para esa persona", async () => {
@@ -160,7 +208,7 @@ test("mensaje que no entiende: menú una vez, luego se queda callado", async () 
   await procesar(env, dm("jajaja ok"));
   await procesar(env, dm("sale"));
   assert.equal(llamadas.length, 1);
-  assert.equal(llamadas[0].body.message.text, R.MENSAJE_NO_ENTENDI);
+  assert.equal(textoDe(llamadas[0]), R.MENSAJE_NO_ENTENDI);
 });
 
 test("webhook: verificación de Meta y firma", async () => {
@@ -189,13 +237,13 @@ test("IA: si no hay palabra clave, Jev elige el tema y se manda el texto fijo", 
   await procesar(env, dm("¿me lo dejan en menos si lo apartamos hoy?"));
   assert.equal(pedido.modelo, "typesafe/jev");
   assert.ok(pedido.input.questions.tema.criteria.NINGUNO);
-  assert.equal(llamadas[0].body.message.text, R.OPCIONES.DESCUENTOS.texto);
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.DESCUENTOS.texto);
 });
 
 test("IA: acepta la respuesta envuelta en result (formato real de Workers AI)", async () => {
   env.AI = { run: async () => ({ state: "Completed", result: { answers: { tema: { type: "choice", choice: "TIEMPOS", confidence: 0.9 } } } }) };
   await procesar(env, dm("¿en cuánto me la tienen?"));
-  assert.equal(llamadas[0].body.message.text, R.OPCIONES.TIEMPOS.texto);
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.TIEMPOS.texto);
 });
 
 test("IA: con poca confianza, NINGUNO o error, se manda el menú normal", async () => {
@@ -208,20 +256,20 @@ test("IA: con poca confianza, NINGUNO o error, se manda el menú normal", async 
     env.BOT_KV = kv();
     env.AI = { run: respuesta };
     await procesar(env, dm("me hacen un logo?"));
-    assert.equal(llamadas[0].body.message.text, R.MENSAJE_NO_ENTENDI);
+    assert.equal(textoDe(llamadas[0]), R.MENSAJE_NO_ENTENDI);
   }
 });
 
 test("IA: Jev decide antes que las palabras clave", async () => {
   env.AI = { run: async () => ({ result: { answers: { tema: { choice: "SEO", confidence: 1 } } } }) };
   await procesar(env, dm("¿mi página saldría cuando busquen dentista en Tijuana?")); // la palabra clave diría UBICACION
-  assert.equal(llamadas[0].body.message.text, R.OPCIONES.SEO.texto);
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.SEO.texto);
 });
 
 test("IA: si Jev falla, se usan las palabras clave", async () => {
   env.AI = { run: async () => { throw new Error("sin créditos"); } };
   await procesar(env, dm("¿cuánto tarda?"));
-  assert.equal(llamadas[0].body.message.text, R.OPCIONES.TIEMPOS.texto);
+  assert.equal(textoDe(llamadas[0]), R.OPCIONES.TIEMPOS.texto);
 });
 
 test("cada tema de la IA existe como respuesta", () => {
