@@ -304,7 +304,7 @@ Si es urgente, escríbenos a WhatsApp 👇`,
 // (“¿cuánto tarda?” debe ir a TIEMPOS antes que “cuánto” a PRECIOS).
 // Sin acentos y en minúsculas. Pueden ser frases de varias palabras ("como funciona").
 export const PALABRAS_DM = [
-  { opcion: "HUMANO", palabras: ["humano", "persona", "asesor", "alguien", "carlos", "agente", "llamada", "llamar", "llamame", "hablar con"] },
+  { opcion: "HUMANO", palabras: ["humano", "persona", "asesor", "alguien", "carlos", "agente", "llamada", "llamar", "llamame", "hablar con", "mis datos", "borrar datos", "eliminar datos", "delete my data"] },
   { opcion: "DESCUENTOS", palabras: ["descuento", "descuentos", "promocion", "promociones", "promo", "rebaja", "barato", "barata", "economico", "oferta", "ofertas", "buen fin"] },
   { opcion: "TIEMPOS", palabras: ["tarda", "tardan", "tardaria", "tiempo", "tiempos", "cuantos dias", "entrega", "entregan", "rapido", "urgente", "plazo"] },
   { opcion: "MANTENIMIENTO", palabras: ["mantenimiento", "renovacion", "renovar", "anualidad", "mensualidad", "mensual", "cambios", "actualizar", "actualizaciones", "soporte", "segundo ano"] },
@@ -345,7 +345,7 @@ export const TEMAS_IA = {
   PROYECTOS: "Quiere ver ejemplos, trabajos anteriores, portafolio o clientes",
   COTIZAR: "Quiere una cotización o describe su negocio y lo que necesita",
   UBICACION: "Pregunta dónde están ubicados o si pueden verse en persona",
-  HUMANO: "Pide hablar con una persona, una llamada, o tiene una queja o un tema delicado",
+  HUMANO: "Pide hablar con una persona, una llamada, que borren sus datos, o tiene una queja o un tema delicado",
   GRACIAS: "Solo agradece o se despide",
   NINGUNO: "Otra cosa que no encaja en ningún tema anterior (por ejemplo logos, redes sociales, empleo, spam o un saludo sin pregunta)",
 };

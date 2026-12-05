@@ -91,6 +91,7 @@ test("botón Preguntas frecuentes abre el segundo menú", async () => {
 test("palabras clave en DM, con y sin acentos", () => {
   assert.equal(opcionPorTexto("Hola, ¿cuánto cuesta una página?"), "PRECIOS");
   assert.equal(opcionPorTexto("quiero hablar con alguien"), "HUMANO");
+  assert.equal(opcionPorTexto("Quiero borrar mis datos"), "HUMANO");
   assert.equal(opcionPorTexto("Me pasas tu PORTAFOLIO"), "PROYECTOS");
   assert.equal(opcionPorTexto("necesito una cotización"), "COTIZAR");
   assert.equal(opcionPorTexto("Buenas tardes"), "MENU");

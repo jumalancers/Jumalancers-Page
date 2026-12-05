@@ -212,7 +212,10 @@ export default function Footer() {
         {/* ===== Fila inferior ===== */}
         <div className="mt-16 flex flex-col gap-4 border-t border-white/[0.08] py-8 text-xs text-text-500 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {year} Jumalancers. {t("footer.rights")}
+            © {year} Jumalancers. {t("footer.rights")}{" "}
+            <a href={pageHref("privacy")} className="underline-offset-4 transition hover:text-text-900 hover:underline">
+              {t("footer.privacy")}
+            </a>
           </p>
           <div className="flex items-center justify-between gap-5 sm:justify-start">
             <p className="text-text-300">{t("footer.madeIn")}</p>

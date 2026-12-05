@@ -18,6 +18,7 @@ import ProcessPage from "./pages/ProcessPage.jsx";
 import { BlogIndex, BlogPost } from "./pages/BlogPages.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import TijuanaPage from "./pages/TijuanaPage.jsx";
+import PrivacyPage from "./pages/PrivacyPage.jsx";
 import { useLang } from "./i18n.jsx";
 import { getPage } from "./routes.js";
 
@@ -57,6 +58,8 @@ function App() {
           <BlogIndex />
         ) : page.type === "post" ? (
           <BlogPost id={page.id} />
+        ) : page.type === "privacy" ? (
+          <PrivacyPage />
         ) : page.type === "local" ? (
           <TijuanaPage />
         ) : page.type === "notfound" ? (
