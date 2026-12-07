@@ -2,6 +2,8 @@
 // y contesta con textos fijos (src/respuestas.js); Jev (Workers AI) solo elige el tema.
 import * as R from "./respuestas.js";
 import * as IG from "./instagram.js";
+import * as PUB from "./publicar.js";
+import { PANEL_HTML } from "./panel.js";
 
 const DIA = 86400;
 const enc = new TextEncoder();
@@ -255,10 +257,54 @@ async function diagnostico(env, suscribir) {
   return Response.json(salida);
 }
 
+/** Compara la clave del panel sin cortar en el primer carácter distinto. */
+function claveValida(dada, buena) {
+  if (!buena || !dada || dada.length !== buena.length) return false;
+  let d = 0;
+  for (let i = 0; i < buena.length; i++) d |= dada.charCodeAt(i) ^ buena.charCodeAt(i);
+  return d === 0;
+}
+
+/** Panel de publicaciones programadas (/panel) y su API (/panel/api/*), protegidos con PANEL_CLAVE. */
+async function panel(request, env, url) {
+  if (url.pathname === "/panel") return new Response(PANEL_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } });
+  if (!claveValida(request.headers.get("x-clave"), env.PANEL_CLAVE)) return Response.json({ error: "Clave incorrecta" }, { status: 401 });
+  const accion = url.pathname.slice("/panel/api/".length);
+  const id = url.searchParams.get("id");
+  try {
+    if (accion === "lista" && request.method === "GET") return Response.json({ publicaciones: await PUB.listar(env) });
+    if (accion === "perfil" && request.method === "GET") return Response.json(await PUB.perfil(env, tokenPagina));
+    if (accion === "cuenta" && request.method === "GET") return Response.json(await PUB.buscarCuenta(env, tokenPagina, url.searchParams.get("u")));
+    if (accion === "revisar" && request.method === "GET") return Response.json(await PUB.revisar(env, tokenPagina));
+    if (request.method !== "POST") return Response.json({ error: "Método no permitido" }, { status: 405 });
+    if (accion === "archivo") {
+      const clave = await PUB.guardarArchivo(env, await request.arrayBuffer(), request.headers.get("content-type") || "application/octet-stream");
+      return Response.json({ clave });
+    }
+    if (accion === "crear") return Response.json(await PUB.crear(env, await request.json()));
+    if (accion === "editar") return Response.json(await PUB.editar(env, id, await request.json()));
+    if (accion === "borrar") return await PUB.borrar(env, id), Response.json({ ok: true });
+    if (accion === "reintentar") return Response.json(await PUB.reintentar(env, id));
+    if (accion === "tiktok") return Response.json(await PUB.tiktokListo(env, id));
+    if (accion === "ahora") return Response.json(await PUB.avanzar(env, url.origin, tokenPagina, { soloId: id }));
+    return Response.json({ error: "No encontrado" }, { status: 404 });
+  } catch (e) {
+    return Response.json({ error: e.message }, { status: 400 });
+  }
+}
+
 export default {
+  /** Cron cada 5 min: sube lo que ya toca y sigue lo que Meta estaba procesando. */
+  async scheduled(evento, env, ctx) {
+    if (!env.PUBLICO_URL) return console.error("Falta PUBLICO_URL en wrangler.toml");
+    ctx.waitUntil(PUB.avanzar(env, env.PUBLICO_URL, tokenPagina).catch((e) => console.error("publicar", e.message)));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("Bot de Instagram de Jumalancers: activo", { status: 200 });
+    if (url.pathname.startsWith("/archivo/")) return PUB.servirArchivo(env, url.pathname.slice("/archivo/".length), request.headers.get("range"));
+    if (url.pathname === "/panel" || url.pathname.startsWith("/panel/api/")) return panel(request, env, url);
     if (url.pathname === "/diagnostico" && env.VERIFY_TOKEN && request.headers.get("x-verify") === env.VERIFY_TOKEN) return diagnostico(env, url.searchParams.has("suscribir"));
     if (url.pathname !== "/webhook") return new Response("No encontrado", { status: 404 });
 

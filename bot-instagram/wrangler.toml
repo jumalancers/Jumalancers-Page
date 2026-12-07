@@ -7,6 +7,12 @@ compatibility_date = "2026-12-01"
 IG_USER_ID = "17841479979724915"
 # Página de Facebook "Jumalancers" (Messenger y comentarios). Sin FB_SYSTEM_TOKEN ni FB_PAGE_TOKEN, Facebook se ignora.
 FB_PAGE_ID = "1034402563078691"
+# Dirección pública del Worker: Meta descarga de aquí los videos e imágenes programados (/archivo/...).
+PUBLICO_URL = "https://jumalancers-bot-instagram.jumalancers.workers.dev"
+# Avisos por correo (EmailJS, servicio de Gmail de Jumalancers). La llave privada va como secreto EMAILJS_PRIVADA.
+EMAILJS_SERVICIO = "service_ciwiwvk"
+EMAILJS_PUBLICA = "mTC8Hfrh8E4b07bNM"
+EMAILJS_PLANTILLA = "template_avisos_bot"
 # App de Meta: los ecos de Messenger traen app_id; si es este, el mensaje lo mandó el bot (no pausa).
 META_APP_ID = "1743969830409398"
 
@@ -15,6 +21,10 @@ META_APP_ID = "1743969830409398"
 [[kv_namespaces]]
 binding = "BOT_KV"
 id = "2822ba04c58d4a4395d36ae3f48021b1"
+
+# Publicaciones programadas (panel en /panel): cada 5 min sube a Instagram y Facebook lo que ya toca.
+[triggers]
+crons = ["*/5 * * * *"]
 
 # Workers AI: Jev elige el tema cuando ninguna palabra clave coincide.
 [ai]
@@ -25,4 +35,6 @@ binding = "AI"
 #   pnpm dlx wrangler secret put VERIFY_TOKEN   → una palabra secreta que tú inventas para el webhook
 #   pnpm dlx wrangler secret put IG_TOKEN       → token de usuario del sistema (se genera en la app de Meta)
 #   pnpm dlx wrangler secret put FB_SYSTEM_TOKEN → token del usuario del sistema "Bot Jumalancers" (no caduca); el bot saca de él el token de la página
-#   pnpm dlx wrangler secret put FB_PAGE_TOKEN   → respaldo: token de la página (el de Messenger solo trae pages_messaging, no sirve para comentarios)
+#   pnpm dlx wrangler secret put PANEL_CLAVE     → clave que tú inventas para entrar al panel /panel
+#   pnpm dlx wrangler secret put PUBLICAR_TOKEN  → token del usuario del sistema con instagram_content_publish, pages_manage_posts y pages_read_engagement
+#   pnpm dlx wrangler secret put FB_PAGE_TOKEN  → respaldo: token de la página (el de Messenger solo trae pages_messaging, no sirve para comentarios)
