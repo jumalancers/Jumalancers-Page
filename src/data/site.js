@@ -7,7 +7,7 @@ export const SITE = {
   whatsappDisplay: "+52 664 425 7324",
   city: "Tijuana, Baja California, México",
   instagram: "https://instagram.com/jumalancers",
-  facebook: "https://www.facebook.com/profile.php?id=61587112451778",
+  facebook: "https://www.facebook.com/jumalancers",
   googleReview: "https://g.page/r/CeQdqxbPXpwWEAI/review",
 };
 
