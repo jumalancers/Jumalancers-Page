@@ -95,7 +95,8 @@ for (const pg of PAGES) for (const lang of LANGS) {
     ]
       .map(([hl, href]) => `    <xhtml:link rel="alternate" hreflang="${hl}" href="${BASE}${href}" />`)
       .join("\n");
-  const urls = PAGES.flatMap((pg) =>
+  const enMapa = PAGES.filter((pg) => pg.sitemap !== false);
+  const urls = enMapa.flatMap((pg) =>
     LANGS.map(
       (lang) => `  <url>\n    <loc>${BASE}${pg[lang]}</loc>\n    <lastmod>${today}</lastmod>\n${alt(pg)}\n  </url>`
     )
@@ -104,7 +105,7 @@ for (const pg of PAGES) for (const lang of LANGS) {
     path.join(dist, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`
   );
-  console.log(`[prerender] sitemap.xml con ${PAGES.length * LANGS.length} URLs`);
+  console.log(`[prerender] sitemap.xml con ${enMapa.length * LANGS.length} URLs`);
 }
 
 // llms.txt: lista de clientes siempre sincronizada con src/data/projects.js

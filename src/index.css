@@ -195,7 +195,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 80px;
+  scroll-padding-top: calc(80px + var(--temporada-barra, 0px));
   background: hsl(167, 47%, 6%);
 }
 
@@ -291,4 +291,45 @@ body {
    El color sale de currentColor, p. ej. `glow-orb text-primary-500/10`. */
 @utility glow-orb {
   background: radial-gradient(closest-side, currentColor 25%, transparent);
+}
+
+/* ===================================================== */
+/* ESPECIAL DE TEMPORADA (src/temporada/) — 10 dic – 31 ene */
+/* ===================================================== */
+@keyframes temporada-foco {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px hsl(45 90% 60% / 0.7)); }
+  50% { opacity: 0.75; filter: none; }
+}
+.temporada-foco { animation: temporada-foco 2.4s ease-in-out infinite; }
+
+/* Guirnalda de foquitos (bloque de la promo) */
+@keyframes temporada-parpadeo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.temporada-guirnalda {
+  background:
+    radial-gradient(circle at 12px 6px, hsl(350 80% 62%) 3px, transparent 4px) 0 0 / 72px 12px,
+    radial-gradient(circle at 36px 6px, hsl(45 95% 65%) 3px, transparent 4px) 0 0 / 72px 12px,
+    radial-gradient(circle at 60px 6px, hsl(165 60% 55%) 3px, transparent 4px) 0 0 / 72px 12px;
+  animation: temporada-parpadeo 1.8s steps(2, jump-none) infinite;
+}
+
+@keyframes temporada-agitar {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-7deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(2deg); }
+}
+.temporada-agitar { animation: temporada-agitar 0.6s ease-in-out; transform-origin: 50% 85%; }
+
+@keyframes temporada-entrar {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.temporada-entrar { animation: temporada-entrar 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .temporada-foco, .temporada-guirnalda, .temporada-agitar, .temporada-entrar { animation: none !important; }
 }

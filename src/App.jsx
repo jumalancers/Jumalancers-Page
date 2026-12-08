@@ -19,8 +19,10 @@ import { BlogIndex, BlogPost } from "./pages/BlogPages.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import TijuanaPage from "./pages/TijuanaPage.jsx";
 import PrivacyPage from "./pages/PrivacyPage.jsx";
+import TemporadaPage from "./pages/TemporadaPage.jsx";
 import { useLang } from "./i18n.jsx";
 import { getPage } from "./routes.js";
+import { TemporadaProvider, CapaTemporada, SeccionTemporada } from "./temporada/index.jsx";
 
 function Home() {
   return (
@@ -32,6 +34,7 @@ function Home() {
       <Process />
       <WhyChooserUs />
       <Testimonials />
+      <SeccionTemporada />
       <Plans />
       <Quote />
       <Faq />
@@ -44,7 +47,8 @@ function App() {
   const { page: key } = useLang();
   const page = getPage(key);
   return (
-    <>
+    <TemporadaProvider>
+      <CapaTemporada />
       <BackgroundDots baseAlpha={0.04} hoverAlpha={0.2} spacing={24} />
       <Navbar />
       <main id="main">
@@ -60,6 +64,8 @@ function App() {
           <BlogPost id={page.id} />
         ) : page.type === "privacy" ? (
           <PrivacyPage />
+        ) : page.type === "temporada" ? (
+          <TemporadaPage />
         ) : page.type === "local" ? (
           <TijuanaPage />
         ) : page.type === "notfound" ? (
@@ -69,7 +75,7 @@ function App() {
         )}
       </main>
       <Footer />
-    </>
+    </TemporadaProvider>
   );
 }
 

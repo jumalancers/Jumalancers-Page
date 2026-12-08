@@ -4,6 +4,9 @@ import { useLang } from "../i18n.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { Section, SectionHeader } from "../components/ui/index.jsx";
 import { waLink } from "../data/site.js";
+import PromoPlanes from "../temporada/PromoPlanes.jsx";
+import { useTemporada } from "../temporada/contexto.jsx";
+import { dinero, ofertaPlan } from "../temporada/promo.js";
 
 // Precios fijos (no cambiar sin el dueño). En español se muestra primero el precio en pesos
 // y abajo el de dólares; en inglés al revés. Lista en MXN = data/pages/tijuana.js (revisar cada 3 meses).
@@ -53,8 +56,15 @@ function FeatureList({ items, featured }) {
   );
 }
 
-function PlanCard({ plan, t, lang }) {
+function PlanCard({ plan, t, lang, etapa }) {
   const { key, n, price, mxn, featured, from } = plan;
+  // Especial de temporada (10 dic – 31 ene): precio de la etapa actual, solo en el cliente.
+  const oferta = ofertaPlan(etapa, key, lang);
+  const waTexto = oferta
+    ? t(oferta.tipo === "paquete" ? "temporada.promo.wa" : "temporada.promo.waPlan").replace(/\{(\w+)\}/g, (_, k) =>
+        ({ plan: t(`plans.cards.${key}.name`), pct: oferta.pct, precio: dinero(oferta.precio) })[k] ?? "",
+      )
+    : t(`plans.wa.${key}`);
   const es = lang === "es";
   const main = es ? mxn : price;
   const mainCur = es ? "MXN" : "USD";
@@ -100,6 +110,29 @@ function PlanCard({ plan, t, lang }) {
         {t(`plans.cards.${key}.desc`)}
       </p>
 
+      {oferta ? (
+        <div className="relative mt-6 border-t border-white/8 pt-6">
+          <p className="flex items-center justify-between gap-2 text-xs font-medium text-[hsl(45_85%_72%)]">
+            <span>🎁 {t(oferta.tipo === "paquete" ? "temporada.tarjeta.paquete" : "plans.labels.investment")}</span>
+            <span className="rounded-full bg-[hsl(350_65%_52%)] px-2 py-0.5 text-[11px] font-bold text-white">−{oferta.pct}%</span>
+          </p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+            {oferta.tipo === "paquete" && <span className="text-xs text-text-300">{t("temporada.promo.desde")}</span>}
+            <span className="font-display text-[2.4rem] font-semibold leading-none tracking-[-0.04em] text-text-900 tabular-nums">
+              {dinero(oferta.precio)}
+            </span>
+            <span className="text-sm font-medium text-text-300">{mainCur}</span>
+          </p>
+          <p className="mt-1.5 text-sm text-text-300 tabular-nums">
+            {t(oferta.tipo === "paquete" ? "temporada.tarjeta.vale" : "temporada.tarjeta.antes")}{" "}
+            <span className="line-through decoration-[hsl(350_70%_60%)] decoration-2">{dinero(oferta.antes)}</span>
+          </p>
+          <p className="mt-3 text-[13px] text-text-500 sm:text-xs">
+            {oferta.tipo === "paquete" ? t("temporada.tarjeta.incluye") : t(`plans.cards.${key}.renewal`)}
+            {etapa.cuesta && <span className="mt-1 block font-medium text-primary-300">{t("temporada.tarjeta.cuesta")}</span>}
+          </p>
+        </div>
+      ) : (
       <div className="relative mt-6 border-t border-white/8 pt-6">
         <p className="text-xs font-medium text-text-300">
           {from ? t("plans.labels.from") : t("plans.labels.investment")}
@@ -115,9 +148,10 @@ function PlanCard({ plan, t, lang }) {
         </p>
         <p className="mt-3 text-[13px] text-text-300 sm:text-xs">{t(`plans.cards.${key}.renewal`)}</p>
       </div>
+      )}
 
       <a
-        href={waLink(t(`plans.wa.${key}`))}
+        href={waLink(waTexto)}
         target="_blank"
         rel="noopener"
         aria-label={`${t(`plans.ctas.${key}`)} — ${t("plans.labels.viaWhatsApp")}`}
@@ -142,11 +176,11 @@ function PlanCard({ plan, t, lang }) {
 
   return featured ? (
     // Borde degradado menta: wrapper con padding de 1px
-    <div className="relative h-full rounded-3xl bg-[linear-gradient(160deg,hsl(165_50%_62%),hsl(165_55%_50%/0.35)_40%,rgb(255_255_255/0.06))] p-px shadow-[0_30px_80px_-30px] shadow-primary-500/40 transition duration-300 motion-safe:hover:-translate-y-1">
+    <div data-nieve="24" className="relative h-full rounded-3xl bg-[linear-gradient(160deg,hsl(165_50%_62%),hsl(165_55%_50%/0.35)_40%,rgb(255_255_255/0.06))] p-px shadow-[0_30px_80px_-30px] shadow-primary-500/40 transition duration-300 motion-safe:hover:-translate-y-1">
       {inner}
     </div>
   ) : (
-    <div className="card h-full rounded-3xl! transition duration-300 hover:border-white/15 motion-safe:hover:-translate-y-1">
+    <div data-nieve="24" className="card h-full rounded-3xl! transition duration-300 hover:border-white/15 motion-safe:hover:-translate-y-1">
       {inner}
     </div>
   );
@@ -154,6 +188,7 @@ function PlanCard({ plan, t, lang }) {
 
 export default function Plans() {
   const { t, lang } = useLang();
+  const etapa = useTemporada()?.etapa ?? null;
   const trackRef = useRef(null);
   const [active, setActive] = useState(FEATURED_INDEX);
 
@@ -224,6 +259,8 @@ export default function Plans() {
         </p>
       </Reveal>
 
+      <PromoPlanes />
+
       <p className="sr-only md:hidden">{t("plans.swipeHint")}</p>
 
       {/* Móvil: carrusel con scroll-snap. md: 2x2. xl: 4 columnas. */}
@@ -237,7 +274,7 @@ export default function Plans() {
             key={plan.key}
             className="w-[86%] max-w-[340px] shrink-0 snap-center md:w-auto md:max-w-none"
           >
-            <PlanCard plan={plan} t={t} lang={lang} />
+            <PlanCard plan={plan} t={t} lang={lang} etapa={etapa} />
           </div>
         ))}
       </div>

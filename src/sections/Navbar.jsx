@@ -245,8 +245,9 @@ export default function Navbar() {
         {t("nav.skip")}
       </a>
 
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 sm:px-4">
+      <header className="pointer-events-none fixed inset-x-0 top-[var(--temporada-barra,0px)] z-50 px-3 transition-[top] duration-300 sm:px-4">
         <div
+          data-nieve="full"
           className={`pointer-events-auto mx-auto flex items-center gap-2 rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             scrolled
               ? "mt-2 h-14 max-w-5xl border-white/10 bg-bg-50/75 pl-2.5 pr-2 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.6)] backdrop-blur-xl backdrop-saturate-150"
