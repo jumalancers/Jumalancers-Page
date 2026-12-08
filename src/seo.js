@@ -7,6 +7,7 @@ import { SERVICES as SERVICE_PAGES, PAGE_UI, PROJECT_SERVICE } from "./data/page
 import { PROJECTS, shot } from "./data/projects.js";
 import { PROCESS_PAGE } from "./data/pages/process.js";
 import { PRIVACY_PAGE } from "./data/pages/privacy.js";
+import { TERMS_PAGE } from "./data/pages/terms.js";
 import TEMPORADA from "./data/i18n/temporada.js";
 import { TIJUANA_PAGE, PRICES } from "./data/pages/tijuana.js";
 import { POSTS, BLOG_UI, blogCover } from "./data/blog/posts.js";
@@ -102,8 +103,8 @@ export function metaFor(lang, key = "home") {
     const c = TEMPORADA[lang].pagina;
     return { ...base, title: c.metaTitle, description: c.metaDesc, ogTitle: c.metaTitle, ogDescription: c.metaDesc, url };
   }
-  if (page.type === "privacy") {
-    const c = PRIVACY_PAGE[lang];
+  if (page.type === "privacy" || page.type === "terms") {
+    const c = (page.type === "terms" ? TERMS_PAGE : PRIVACY_PAGE)[lang];
     return { ...base, title: c.metaTitle, description: c.metaDesc, ogTitle: c.metaTitle, ogDescription: c.metaDesc, url };
   }
   if (page.type === "process") {

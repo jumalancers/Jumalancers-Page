@@ -1,11 +1,13 @@
 import { PRIVACY_PAGE } from "../data/pages/privacy.js";
+import { TERMS_PAGE } from "../data/pages/terms.js";
 import { PAGE_UI } from "../data/pages/services.js";
 import { useLang } from "../i18n.jsx";
 import { PageHero } from "./shared.jsx";
 
-export default function PrivacyPage() {
+// Páginas legales: aviso de privacidad y términos y condiciones (misma forma de datos).
+export default function PrivacyPage({ terminos = false }) {
   const { lang, homeHref } = useLang();
-  const c = PRIVACY_PAGE[lang];
+  const c = (terminos ? TERMS_PAGE : PRIVACY_PAGE)[lang];
   return (
     <>
       <PageHero

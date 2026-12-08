@@ -64,6 +64,8 @@ function App() {
           <BlogPost id={page.id} />
         ) : page.type === "privacy" ? (
           <PrivacyPage />
+        ) : page.type === "terms" ? (
+          <PrivacyPage terminos />
         ) : page.type === "temporada" ? (
           <TemporadaPage />
         ) : page.type === "local" ? (

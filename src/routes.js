@@ -27,6 +27,7 @@ export const PAGES = [
   { key: "tijuana", type: "local", es: "/paginas-web-tijuana/", en: "/en/web-design-tijuana/" },
   { key: "blog", type: "blog", es: "/blog/", en: "/en/blog/" },
   { key: "privacy", type: "privacy", es: "/privacidad/", en: "/en/privacy/" },
+  { key: "terms", type: "terms", es: "/terminos/", en: "/en/terms/" },
   // Especial de temporada (10 dic 2026 – 31 ene 2027). Temporal: en febrero quitarla
   // y redirigir las dos URLs a /#plans (/en/#plans) con un 301 en Cloudflare.
   { key: "temporada", type: "temporada", es: "/especial-de-temporada/", en: "/en/holiday-special/" },

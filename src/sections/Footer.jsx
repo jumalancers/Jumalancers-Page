@@ -216,6 +216,10 @@ export default function Footer() {
             <a href={pageHref("privacy")} className="underline-offset-4 transition hover:text-text-900 hover:underline">
               {t("footer.privacy")}
             </a>
+            {" · "}
+            <a href={pageHref("terms")} className="underline-offset-4 transition hover:text-text-900 hover:underline">
+              {t("footer.terms")}
+            </a>
           </p>
           <div className="flex items-center justify-between gap-5 sm:justify-start">
             <p className="text-text-300">{t("footer.madeIn")}</p>
