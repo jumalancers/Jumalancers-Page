@@ -32,6 +32,27 @@ function pagosDe(total, enTres) {
   return [["anticipo", anticipo], ["entrega", uno], ["d30", uno], ["d60", resto - uno * 2]];
 }
 
+function PlanTabs({ plan, setPlan, label, t }) {
+  return (
+    <div role="tablist" aria-label={label} className="mt-4 flex w-fit rounded-full border border-white/10 bg-white/[0.03] p-1">
+      {PLANES_PROMO.map((k) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={plan === k}
+          onClick={() => setPlan(k)}
+          className={`rounded-full px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
+            plan === k ? "bg-primary-400 text-[hsl(167,60%,6%)]" : "text-text-500 hover:text-text-900"
+          }`}
+        >
+          {t(`plans.cards.${k}.name`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Titulo({ children }) {
   return <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-900 sm:text-3xl">{children}</h2>;
 }
@@ -119,33 +140,21 @@ export default function TemporadaPage() {
         <div className="container-x max-w-4xl!">
           <Titulo>{c("calculaTitulo")}</Titulo>
           <p className="mt-3 text-base text-text-500">{c("calculaDesc")}</p>
-          <div role="tablist" aria-label={c("calculaTitulo")} className="mt-4 flex w-fit rounded-full border border-white/10 bg-white/[0.03] p-1">
-            {PLANES_PROMO.map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={plan === k}
-                onClick={() => setPlan(k)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
-                  plan === k ? "bg-primary-400 text-[hsl(167,60%,6%)]" : "text-text-500 hover:text-text-900"
-                }`}
-              >
-                {t(`plans.cards.${k}.name`)}
-              </button>
-            ))}
-          </div>
+          <PlanTabs plan={plan} setPlan={setPlan} label={c("calculaTitulo")} t={t} />
           <ul className="card mt-5 divide-y divide-white/8 p-0!">
             {filas.map((f, i) => {
               const actual = hoy === i;
               const paso = hoy != null && i < hoy;
               return (
                 <li key={i} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-4 ${actual ? "bg-[hsl(45_60%_40%/0.12)]" : ""} ${paso ? "opacity-45" : ""}`}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-text-700">{i < 3 ? fechasCortas[i] : t("temporada.pagina.etapas")[3].fechas}</span>
-                    {actual && (
-                      <span className="rounded-full bg-[hsl(45_85%_62%)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[hsl(167,60%,6%)]">{c("hoy")}</span>
-                    )}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-text-700">{i < 3 ? fechasCortas[i] : t("temporada.pagina.etapas")[3].fechas}</span>
+                      {actual && (
+                        <span className="rounded-full bg-[hsl(45_85%_62%)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[hsl(167,60%,6%)]">{c("hoy")}</span>
+                      )}
+                    </div>
+                    <p className={`mt-1 max-w-xs text-xs leading-snug ${i < 2 ? "text-primary-300" : "text-text-300"}`}>{i < 2 ? c("incluyePaquete") : c("incluyePagina")}</p>
                   </div>
                   <div className="text-right tabular-nums">
                     {f.desde && <span className="mr-1 text-xs text-text-300">{c("desde")}</span>}
@@ -169,56 +178,63 @@ export default function TemporadaPage() {
         </div>
       </section>
 
-      {/* Cómo se paga: los pagos con cifras reales del plan elegido, etapa por etapa */}
+      {/* Cómo se paga: tabla con los pagos reales del plan elegido, etapa por etapa */}
       <section className="pb-14 sm:pb-20">
         <div className="container-x max-w-4xl!">
           <Titulo>{c("pagosTitulo")}</Titulo>
-          <p className="mt-3 text-base text-text-500">{c("pagosDesc").replace("{plan}", t(`plans.cards.${plan}.name`))}</p>
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {filas.map((f, i) => {
-              const actual = hoy === i;
-              const paso = hoy != null && i < hoy;
-              const enTres = i === 1 || i === 2;
-              const conPaquete = i < 2;
-              return (
-                <div
-                  key={i}
-                  className={`rounded-2xl border p-5 ${actual ? "border-[hsl(45_85%_62%/0.55)] bg-[hsl(45_60%_40%/0.12)]" : "border-white/8 bg-white/[0.02]"} ${paso ? "opacity-45" : ""}`}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-text-300">{i < 3 ? fechasCortas[i] : t("temporada.pagina.etapas")[3].fechas}</p>
-                    {actual && (
-                      <span className="rounded-full bg-[hsl(45_85%_62%)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[hsl(167,60%,6%)]">{c("hoy")}</span>
-                    )}
-                  </div>
-                  <p className="mt-1 font-display text-lg font-semibold text-text-900">{t("temporada.pagina.etapas")[i].titulo}</p>
-                  <ul className="mt-3 divide-y divide-white/8 text-sm tabular-nums">
-                    {pagosDe(f.precio, enTres).map(([k, monto]) => (
-                      <li key={k} className="flex justify-between gap-3 py-2">
-                        <span className="text-text-500">{t("temporada.pagina.pagosPasos")[k]}</span>
-                        <strong className="font-semibold text-text-900">
-                          {dinero(monto)} <span className="text-xs font-normal text-text-300">{precios.moneda}</span>
-                        </strong>
-                      </li>
-                    ))}
-                    <li className="flex justify-between gap-3 pt-2">
-                      <span className="font-medium text-text-700">{c("pagosTotal")}</span>
-                      <strong className={`font-display text-lg font-semibold ${actual ? "text-[hsl(45_90%_76%)]" : "text-text-900"}`}>
-                        {f.desde && <span className="mr-1 text-xs font-normal text-text-300">{c("desde")}</span>}
-                        {dinero(f.precio)} <span className="text-xs font-normal text-text-300">{precios.moneda}</span>
-                      </strong>
-                    </li>
-                  </ul>
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-text-300">{c("pagosDespues")}</p>
-                  <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-text-500">
-                    {t(conPaquete ? "temporada.pagina.pagosDespuesPaquete" : "temporada.pagina.pagosDespuesPagina").map((x) => (
-                      <li key={x}>· {x}</li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+          <p className="mt-3 text-base text-text-500">{c("pagosDesc")}</p>
+          <PlanTabs plan={plan} setPlan={setPlan} label={c("pagosTitulo")} t={t} />
+          <div className="card mt-5 overflow-x-auto p-0!">
+            <table className="w-full min-w-[680px] text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wider text-text-300">
+                  <th className="px-4 py-3 font-semibold">{c("colEtapa")}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{t("temporada.pagina.pagosPasos").anticipo}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{t("temporada.pagina.pagosPasos").entrega}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{t("temporada.pagina.pagosPasos").d30}</th>
+                  <th className="px-3 py-3 text-right font-semibold">{t("temporada.pagina.pagosPasos").d60}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{c("pagosTotal")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/8">
+                {filas.map((f, i) => {
+                  const actual = hoy === i;
+                  const paso = hoy != null && i < hoy;
+                  const pagos = Object.fromEntries(pagosDe(f.precio, i === 1 || i === 2));
+                  const celda = (k) => (pagos[k] != null ? dinero(pagos[k]) : <span className="text-text-300">—</span>);
+                  return (
+                    <tr key={i} className={`${actual ? "bg-[hsl(45_60%_40%/0.12)]" : ""} ${paso ? "opacity-45" : ""}`}>
+                      <td className="px-4 py-3 align-top">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-text-900">{i < 3 ? fechasCortas[i] : t("temporada.pagina.etapas")[3].fechas}</span>
+                          {actual && (
+                            <span className="rounded-full bg-[hsl(45_85%_62%)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[hsl(167,60%,6%)]">{c("hoy")}</span>
+                          )}
+                        </div>
+                        <p className={`mt-0.5 text-xs ${i < 2 ? "text-primary-300" : "text-text-300"}`}>
+                          {i < 3 ? `−${ETAPAS[i].pct}% · ` : ""}
+                          {i < 2 ? c("incluyePaquete") : c("incluyePagina")}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 text-right align-top text-text-700">{celda("anticipo")}</td>
+                      <td className="px-3 py-3 text-right align-top text-text-700">{celda("entrega")}</td>
+                      <td className="px-3 py-3 text-right align-top text-text-700">{celda("d30")}</td>
+                      <td className="px-3 py-3 text-right align-top text-text-700">{celda("d60")}</td>
+                      <td className="px-4 py-3 text-right align-top">
+                        {f.desde && <span className="mr-1 text-xs text-text-300">{c("desde")}</span>}
+                        <strong className={`font-display text-base font-semibold ${actual ? "text-[hsl(45_90%_76%)]" : "text-text-900"}`}>{dinero(f.precio)}</strong>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
+          <p className="mt-2 text-xs text-text-300">{c("montoEn")} {precios.moneda}</p>
+          <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-text-500">
+            <li>· {c("despuesPaqueteCorto")}</li>
+            <li>· {c("despuesPaginaCorto")}</li>
+          </ul>
           <p className="mt-3 text-xs leading-relaxed text-text-300">{c("pagosNota")}</p>
         </div>
       </section>
