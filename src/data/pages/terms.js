@@ -3,7 +3,7 @@
 // aparte, p. ej. por módulos), dominio registrado en Cloudflare y se transfiere al cliente si se va
 // (solo el dominio, no el diseño ni el código), 2 semanas para renovar después del vencimiento,
 // se pide permiso antes de usar un proyecto en el portafolio.
-// 2026-12-09: agenda = un solo sistema para todos (datos separados), mensualidad según volumen de citas,
+// 2026-12-09: agenda = un solo sistema para todos (datos separados), mensualidad $349 MXN / $20 USD hasta 300 citas/mes (más = cotización),
 // archivo en 10 días hábiles si deja de pagar/cancela, se borra 30 días después; blog es propio de cada cliente.
 // Si cambias alguna regla, actualiza `updated`.
 
@@ -99,7 +99,7 @@ export const TERMS_PAGE = {
         list: [
           "La agenda es un sistema de Jumalancers que usan varios negocios. Tu información y la de tus clientes se guarda separada: ningún otro negocio puede verla.",
           "Tú eres dueño de tus citas y de los datos de tus clientes; el sistema es de Jumalancers. Solo usamos esos datos para que tu agenda funcione: no los vendemos ni los compartimos.",
-          "La agenda funciona mientras tengas tu mensualidad activa. El precio depende de cuántas citas recibe tu negocio.",
+          "La agenda funciona mientras tengas tu mensualidad activa: $349 MXN o $20 USD al mes, hasta 300 citas al mes. Si tu negocio recibe más, te cotizamos. Va aparte del mantenimiento mensual.",
           "Si dejas de pagar o cancelas, la agenda se desactiva y tu página muestra un aviso para que tus clientes te contacten directamente.",
           "En ese caso te entregamos tus citas y los datos de tus clientes en un archivo (Excel) dentro de los 10 días hábiles siguientes.",
           "No nos hacemos responsables por citas perdidas o no registradas mientras la agenda esté desactivada o mientras preparamos tu archivo.",
@@ -242,7 +242,7 @@ export const TERMS_PAGE = {
         list: [
           "Booking is a Jumalancers system used by several businesses. Your information and your customers' is stored separately: no other business can see it.",
           "You own your appointments and your customers' data; the system belongs to Jumalancers. We only use that data to make your booking work: we don't sell or share it.",
-          "Booking works while your monthly plan is active. The price depends on how many appointments your business gets.",
+          "Booking works while your monthly plan is active: $20 USD or $349 MXN a month, up to 300 appointments a month. If your business gets more, we'll quote you. It's separate from monthly maintenance.",
           "If you stop paying or cancel, booking is turned off and your website shows a notice so your customers contact you directly.",
           "In that case we send you your appointments and your customers' data in a file (Excel) within the next 10 business days.",
           "We're not responsible for appointments lost or not recorded while booking is turned off or while we prepare your file.",
