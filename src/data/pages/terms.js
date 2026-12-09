@@ -3,6 +3,8 @@
 // aparte, p. ej. por módulos), dominio registrado en Cloudflare y se transfiere al cliente si se va
 // (solo el dominio, no el diseño ni el código), 2 semanas para renovar después del vencimiento,
 // se pide permiso antes de usar un proyecto en el portafolio.
+// 2026-12-09: agenda = un solo sistema para todos (datos separados), mensualidad según volumen de citas,
+// archivo en 10 días hábiles si deja de pagar/cancela, se borra 30 días después; blog es propio de cada cliente.
 // Si cambias alguna regla, actualiza `updated`.
 
 export const TERMS_PAGE = {
@@ -12,8 +14,8 @@ export const TERMS_PAGE = {
     accent: "condiciones",
     metaTitle: "Términos y condiciones | Jumalancers",
     metaDesc:
-      "Cómo trabajamos en Jumalancers: pagos, tiempos de entrega, revisiones, dominio, renovación anual, mantenimiento y cancelaciones.",
-    updated: "Última actualización: 8 de diciembre de 2026",
+      "Cómo trabajamos en Jumalancers: pagos, tiempos de entrega, revisiones, dominio, renovación anual, mantenimiento, agenda de citas, blog y cancelaciones.",
+    updated: "Última actualización: 9 de diciembre de 2026",
     intro:
       "Estas son las reglas de cómo trabajamos, escritas para que se entiendan. Aplican a todos los proyectos que contratas con Jumalancers, junto con la propuesta por escrito que te mandamos.",
     sections: [
@@ -92,6 +94,27 @@ export const TERMS_PAGE = {
         ],
       },
       {
+        id: "agenda",
+        title: "Agenda de citas",
+        list: [
+          "La agenda es un sistema de Jumalancers que usan varios negocios. Tu información y la de tus clientes se guarda separada: ningún otro negocio puede verla.",
+          "Tú eres dueño de tus citas y de los datos de tus clientes; el sistema es de Jumalancers. Solo usamos esos datos para que tu agenda funcione: no los vendemos ni los compartimos.",
+          "La agenda funciona mientras tengas tu mensualidad activa. El precio depende de cuántas citas recibe tu negocio.",
+          "Si dejas de pagar o cancelas, la agenda se desactiva y tu página muestra un aviso para que tus clientes te contacten directamente.",
+          "En ese caso te entregamos tus citas y los datos de tus clientes en un archivo (Excel) dentro de los 10 días hábiles siguientes.",
+          "No nos hacemos responsables por citas perdidas o no registradas mientras la agenda esté desactivada o mientras preparamos tu archivo.",
+          "Después de entregarte tu archivo, guardamos tu información 30 días y luego la borramos.",
+        ],
+      },
+      {
+        id: "blog",
+        title: "Blog",
+        list: [
+          "Tu blog es solo de tu negocio y vive dentro de tu página; no se comparte con nadie.",
+          "Tus publicaciones son tuyas. El diseño y el código del blog son de Jumalancers, como el resto de tu página.",
+        ],
+      },
+      {
         id: "cancelacion",
         title: "Cancelaciones",
         p: [
@@ -134,8 +157,8 @@ export const TERMS_PAGE = {
     accent: "service",
     metaTitle: "Terms of service | Jumalancers",
     metaDesc:
-      "How we work at Jumalancers: payments, delivery times, revisions, domain, yearly renewal, maintenance and cancellations.",
-    updated: "Last updated: December 8, 2026",
+      "How we work at Jumalancers: payments, delivery times, revisions, domain, yearly renewal, maintenance, appointment booking, blog and cancellations.",
+    updated: "Last updated: December 9, 2026",
     intro:
       "These are the rules for how we work, written to be easy to understand. They apply to every project you hire Jumalancers for, along with the written proposal we send you.",
     sections: [
@@ -211,6 +234,27 @@ export const TERMS_PAGE = {
           "It includes checking that everything works and that SEO is in good shape, plus changes: a text, photos, prices, hours or adding work to your portfolio.",
           "A new section or page doesn't count as a change; it's quoted separately.",
           "Changes you don't use in a month don't carry over and can't be exchanged for money.",
+        ],
+      },
+      {
+        id: "agenda",
+        title: "Appointment booking",
+        list: [
+          "Booking is a Jumalancers system used by several businesses. Your information and your customers' is stored separately: no other business can see it.",
+          "You own your appointments and your customers' data; the system belongs to Jumalancers. We only use that data to make your booking work: we don't sell or share it.",
+          "Booking works while your monthly plan is active. The price depends on how many appointments your business gets.",
+          "If you stop paying or cancel, booking is turned off and your website shows a notice so your customers contact you directly.",
+          "In that case we send you your appointments and your customers' data in a file (Excel) within the next 10 business days.",
+          "We're not responsible for appointments lost or not recorded while booking is turned off or while we prepare your file.",
+          "After we send you your file, we keep your information for 30 days and then delete it.",
+        ],
+      },
+      {
+        id: "blog",
+        title: "Blog",
+        list: [
+          "Your blog belongs only to your business and lives inside your website; it isn't shared with anyone.",
+          "Your posts are yours. The blog's design and code belong to Jumalancers, like the rest of your website.",
         ],
       },
       {
