@@ -23,6 +23,15 @@ function Cuenta({ hasta, t }) {
   );
 }
 
+// Reparte un total en anticipo (30%) y el resto, en 1 pago o en 3 (el último absorbe el redondeo).
+function pagosDe(total, enTres) {
+  const anticipo = Math.round(total * 0.3);
+  const resto = total - anticipo;
+  if (!enTres) return [["anticipo", anticipo], ["entrega", resto]];
+  const uno = Math.round(resto / 3);
+  return [["anticipo", anticipo], ["entrega", uno], ["d30", uno], ["d60", resto - uno * 2]];
+}
+
 function Titulo({ children }) {
   return <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-900 sm:text-3xl">{children}</h2>;
 }
@@ -157,6 +166,60 @@ export default function TemporadaPage() {
             })}
           </ul>
           <p className="mt-3 text-xs leading-relaxed text-text-300">{c("nota")}</p>
+        </div>
+      </section>
+
+      {/* Cómo se paga: los pagos con cifras reales del plan elegido, etapa por etapa */}
+      <section className="pb-14 sm:pb-20">
+        <div className="container-x max-w-4xl!">
+          <Titulo>{c("pagosTitulo")}</Titulo>
+          <p className="mt-3 text-base text-text-500">{c("pagosDesc").replace("{plan}", t(`plans.cards.${plan}.name`))}</p>
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {filas.map((f, i) => {
+              const actual = hoy === i;
+              const paso = hoy != null && i < hoy;
+              const enTres = i === 1 || i === 2;
+              const conPaquete = i < 2;
+              return (
+                <div
+                  key={i}
+                  className={`rounded-2xl border p-5 ${actual ? "border-[hsl(45_85%_62%/0.55)] bg-[hsl(45_60%_40%/0.12)]" : "border-white/8 bg-white/[0.02]"} ${paso ? "opacity-45" : ""}`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium text-text-300">{i < 3 ? fechasCortas[i] : t("temporada.pagina.etapas")[3].fechas}</p>
+                    {actual && (
+                      <span className="rounded-full bg-[hsl(45_85%_62%)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[hsl(167,60%,6%)]">{c("hoy")}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 font-display text-lg font-semibold text-text-900">{t("temporada.pagina.etapas")[i].titulo}</p>
+                  <ul className="mt-3 divide-y divide-white/8 text-sm tabular-nums">
+                    {pagosDe(f.precio, enTres).map(([k, monto]) => (
+                      <li key={k} className="flex justify-between gap-3 py-2">
+                        <span className="text-text-500">{t("temporada.pagina.pagosPasos")[k]}</span>
+                        <strong className="font-semibold text-text-900">
+                          {dinero(monto)} <span className="text-xs font-normal text-text-300">{precios.moneda}</span>
+                        </strong>
+                      </li>
+                    ))}
+                    <li className="flex justify-between gap-3 pt-2">
+                      <span className="font-medium text-text-700">{c("pagosTotal")}</span>
+                      <strong className={`font-display text-lg font-semibold ${actual ? "text-[hsl(45_90%_76%)]" : "text-text-900"}`}>
+                        {f.desde && <span className="mr-1 text-xs font-normal text-text-300">{c("desde")}</span>}
+                        {dinero(f.precio)} <span className="text-xs font-normal text-text-300">{precios.moneda}</span>
+                      </strong>
+                    </li>
+                  </ul>
+                  <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-text-300">{c("pagosDespues")}</p>
+                  <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-text-500">
+                    {t(conPaquete ? "temporada.pagina.pagosDespuesPaquete" : "temporada.pagina.pagosDespuesPagina").map((x) => (
+                      <li key={x}>· {x}</li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-text-300">{c("pagosNota")}</p>
         </div>
       </section>
 
