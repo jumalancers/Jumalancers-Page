@@ -31,7 +31,6 @@ export default function ProjectPage({ id }) {
           { label: ui.projects, href: homeHref("#portfolio") },
           { label: p.name },
         ]}
-        eyebrow={`${ui.caseEyebrow} · ${p.industry[lang]}`}
         h1={p.name}
         accent=""
         intro={p.summary[lang]}

@@ -1,5 +1,5 @@
 // Nieve que cae y se ACUMULA encima de los elementos marcados con data-nieve
-// (el navbar y las tarjetas de planes). data-nieve="24" = radio de las esquinas en px,
+// (la navegación y las tarjetas de planes). data-nieve="24" = radio de las esquinas en px,
 // data-nieve="full" = píldora (radio = mitad del alto).
 //  · El cursor derrite la nieve que tiene cerca.
 //  · Un clic en la orilla de arriba de un elemento la tira (cae en pedacitos).
@@ -262,5 +262,5 @@ export default function Nieve() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[56]" />;
+  return <canvas ref={ref} aria-hidden="true" className="temporada-nieve pointer-events-none fixed inset-0 z-[56]" />;
 }

@@ -1,354 +1,257 @@
 /**
- * Generación del PDF de la cotización.
- * Este módulo (y jspdf) se carga con import() dinámico solo cuando el
- * usuario pide ver/descargar el PDF, para no inflar el bundle principal.
- * Precio, alcance y desglose salen de computeQuote() (engine.js).
+ * Cotización descargable. Se carga junto con jsPDF al abrir la vista previa.
  */
-import jsPDF from "jspdf";
-import { money, CURRENCY } from "../../money.js";
+import { jsPDF } from "jspdf";
+import { CURRENCY, money } from "../../money.js";
+import { waLink } from "../../data/site.js";
 import {
   CONTACT,
+  HARD_CAP,
+  emailCostText,
   multiplierLabel,
   planName,
   priceText,
+  quoteAmount,
 } from "./engine.js";
+
+const COLOR = {
+  ink: "#102c26",
+  muted: "#3f6057",
+  green: "#11654d",
+  line: "#d6e2dc",
+  mint: "#eaf6f0",
+  paper: "#f5f8f6",
+  white: "#ffffff",
+};
 
 export function buildPdf({ summary, estimate, breakdown, t, lang }) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
-
+  const pdf = (key) => t(`quote.pdf.${key}`);
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
+  const margin = 42;
+  const width = pageW - margin * 2;
+  const bottom = pageH - 72;
+  const locale = lang === "es" ? "es-MX" : "en-US";
+  const currency = CURRENCY[lang] || "USD";
+  const extraEmails = summary.extraEmails ?? 0;
+  const custom = estimate.plan === "custom" || estimate.isOverCap;
+  const total = `${priceText(estimate, t, lang, extraEmails)} ${currency}`;
+  const scope = custom ? pdf("custom") : planName(estimate, t);
 
-  const M = 56;
-  const W = pageW - M * 2;
-
-  // New palette (Green + Cream)
-  // Base: #102c26 (16,44,38)
-  // Base: #f7e7ce (247,231,206)
-  // Primary highlight (same hue, more vivid): tweak if you want
-  const C = {
-    // Core
-    ink: [16, 44, 38], // main text (deep green)
-    muted: [46, 84, 74], // body secondary
-    faint: [92, 125, 115], // labels / meta
-    line: [210, 196, 170], // subtle divider (cream-ish)
-
-    // Surfaces
-    soft: [253, 248, 240], // soft card background
-    cream: [247, 231, 206], // cream base
-
-    // Brand highlight
-    primary: [23, 122, 90], // highlight green (vivid)
-    primarySoft: [231, 246, 240], // soft green tint for small accents
+  let y = 0;
+  const font = (size, color = COLOR.ink, weight = "normal") => {
+    doc.setFont("helvetica", weight);
+    doc.setFontSize(size);
+    doc.setTextColor(color);
+  };
+  const rect = (x, top, w, height, color, radius = 0) => {
+    doc.setFillColor(color);
+    if (radius) doc.roundedRect(x, top, w, height, radius, radius, "F");
+    else doc.rect(x, top, w, height, "F");
+  };
+  const line = (top) => {
+    doc.setDrawColor(COLOR.line);
+    doc.setLineWidth(0.6);
+    doc.line(margin, top, pageW - margin, top);
+  };
+  const linesFor = (value, maxWidth, size, weight = "normal") => {
+    font(size, COLOR.ink, weight);
+    return doc.splitTextToSize(String(value), maxWidth);
   };
 
-  const locale = lang === "en" ? "en-US" : "es-MX";
-  const now = new Date().toLocaleString(locale);
-
-  const setText = (rgb) => doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-  const setFill = (rgb) => doc.setFillColor(rgb[0], rgb[1], rgb[2]);
-  const setDraw = (rgb) => doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
-
-  const hr = (y) => {
-    setDraw(C.line);
-    doc.setLineWidth(1);
-    doc.line(M, y, pageW - M, y);
-  };
-
-  const card = (x, y, w, h, fill = C.soft) => {
-    setFill(fill);
-    doc.rect(x, y, w, h, "F");
-  };
-
-  const isCustomScope = estimate.plan === "custom" || estimate.isOverCap;
-
-  const sectionTitle = (label, y) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    setText(C.ink);
-    doc.text(label, M, y);
-    hr(y + 10);
-    return y + 28;
-  };
-
-  const kv = (x, y, k, v, w) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    setText(C.faint);
-    doc.text(k.toUpperCase(), x, y);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(11);
-    setText(C.ink);
-    const lines = doc.splitTextToSize(v, w);
-    doc.text(lines, x, y + 16);
-    return y + 16 + lines.length * 14;
-  };
-
-  const bulletList = (x, y, items, w, leading = 14) => {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    setText(C.ink);
-    for (const it of items) {
-      const lines = doc.splitTextToSize(it, w - 18);
-      // bullet dot (now primary green)
-      setFill(C.primary);
-      doc.circle(x + 4, y - 3, 2.2, "F");
-      setText(C.ink);
-      doc.text(lines, x + 14, y);
-      y += lines.length * leading + 6;
-      if (y > pageH - 110) {
-        doc.addPage();
-        y = 72;
-      }
+  const startPage = (first = false) => {
+    rect(0, 0, pageW, 6, COLOR.green);
+    if (first) {
+      font(12, COLOR.green, "bold");
+      doc.text(pdf("brand"), margin, 38);
+      font(25, COLOR.ink, "bold");
+      doc.text(pdf("title"), margin, 68);
+      font(9, COLOR.muted);
+      const date = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date());
+      doc.text(`${pdf("generated")}: ${date}`, margin, 87);
+      y = 103;
+      return;
     }
-    return y;
+    font(10, COLOR.green, "bold");
+    doc.text(pdf("brand"), margin, 35);
+    font(9, COLOR.muted);
+    doc.text(pdf("title"), pageW - margin, 35, { align: "right" });
+    line(45);
+    y = 60;
   };
 
-  const planIncludes = () =>
-    t(`quote.pdf.includes.${isCustomScope ? "custom" : estimate.plan}`);
-
-  // ---------- Header ----------
-  // Thin primary bar (replaces gold)
-  setFill(C.primary);
-  doc.rect(0, 0, pageW, 6, "F");
-
-  let y = 62;
-
-  // Brand row (replaces navy)
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  setText(C.ink);
-  doc.text(t("quote.pdf.brand"), M, y);
-
-  // Title
-  y += 22;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
-  setText(C.ink);
-  doc.text(t("quote.pdf.title"), M, y);
-
-  // Timestamp
-  y += 16;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  setText(C.muted);
-  doc.text(`${t("quote.pdf.generated")}: ${now}`, M, y);
-
-  y += 16;
-  hr(y);
-  y += 22;
-
-  // ---------- Key stats ----------
-  const colGap = 18;
-  const colW = (W - colGap * 2) / 3;
-
-  const stat = (x, title, value, sub) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    setText(C.faint);
-    doc.text(title.toUpperCase(), x, y);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    setText(C.ink);
-    doc.text(value, x, y + 18);
-
-    if (sub) {
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
-      setText(C.muted);
-      doc.text(sub, x, y + 34);
-    }
+  const reserve = (height) => {
+    if (y + height <= bottom) return;
+    doc.addPage();
+    startPage();
   };
 
-  stat(
-    M,
-    t("quote.pdf.estimatedInvestment"),
-    `${priceText(estimate, t, lang)} ${CURRENCY[lang] || "USD"}`,
-    estimate.isOverCap
-      ? t("quote.pdf.investmentHintOverCap")
-      : estimate.priceMode === "from"
-        ? t("quote.pdf.investmentHintFrom")
-        : t("quote.pdf.investmentHintRange"),
-  );
-
-  stat(
-    M + colW + colGap,
-    t("quote.pdf.time"),
-    `${estimate.days[0]}–${estimate.days[1]} ${t("quote.pdf.businessDays")}`,
-    null,
-  );
-
-  stat(
-    M + (colW + colGap) * 2,
-    t("quote.pdf.scope"),
-    estimate.plan === "custom"
-      ? t("quote.pdf.custom")
-      : `${t("quote.pdf.similarTo")} ${planName(estimate, t)}`,
-    null,
-  );
-
-  y += 64;
-
-  // ---------- What’s included ----------
-  y = sectionTitle(t("quote.pdf.includesTitle"), y);
-  const includes = planIncludes();
-  y = bulletList(M, y, includes, W);
-  y += 8;
-
-  // ---------- Project Summary ----------
-  y = sectionTitle(t("quote.pdf.projectSummaryTitle"), y);
-
-  const leftX = M;
-  const rightX = M + W / 2 + 12;
-  const colTextW = W / 2 - 12;
-
-  let yl = y;
-  let yr = y;
-
-  yl = kv(leftX, yl, t("quote.pdf.pages"), summary.pagesLabel, colTextW);
-  yl = kv(
-    leftX,
-    yl + 10,
-    t("quote.pdf.sectionsPerPageAvg"),
-    `${summary.sectionsLabel} (${t("quote.pdf.sectionsPerPageNote")})`,
-    colTextW,
-  );
-  yl = kv(
-    leftX,
-    yl + 10,
-    t("quote.pdf.totalSections"),
-    String(summary.totalSections),
-    colTextW,
-  );
-
-  const feat = summary.featuresLabel || t("quote.pdf.infoOnly");
-  yr = kv(rightX, yr, t("quote.pdf.functionality"), feat, colTextW);
-  yr = kv(
-    rightX,
-    yr + 10,
-    t("quote.pdf.supportLevel"),
-    summary.supportLabel,
-    colTextW,
-  );
-  yr = kv(
-    rightX,
-    yr + 10,
-    t("quote.pdf.timelinePreference"),
-    summary.timelineLabel,
-    colTextW,
-  );
-  yr = kv(
-    rightX,
-    yr + 10,
-    t("quote.pdf.emails"),
-    t("quote.pdf.emailsValue")
-      .replace("{n}", String(summary.emails))
-      .replace("{inc}", String(summary.includedEmails))
-      .replace("{extra}", String(summary.extraEmails)),
-    colTextW,
-  );
-
-  y = Math.max(yl, yr) + 12;
-
-  // ---------- Pricing breakdown ----------
-  y = sectionTitle(t("quote.pdf.breakdownTitle"), y);
-
-  const base = breakdown?.basePrice ?? null;
-  const addons = breakdown?.addonsPrice ?? null;
-  const emailCost = breakdown?.emailCost ?? summary.emailCost ?? 0;
-  const mults = breakdown?.multipliers ?? [];
-
-  const multText = `${t("quote.pdf.multipliersApplied")}: ${
-    mults.length
-      ? mults.map((m) => multiplierLabel(m, t)).join(", ")
-      : t("quote.pdf.none")
-  }`;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  const noteLines = doc.splitTextToSize(
-    t(estimate.plan === "custom" ? "quote.pdf.noteCustom" : "quote.pdf.noteDomainAndExtras"),
-    W - 32,
-  );
-  const multLines = doc.splitTextToSize(multText, W - 32);
-  const itemCount = (base != null ? 1 : 0) + (addons != null ? 1 : 0) + 2;
-  const cardH = 18 + itemCount * 16 + (noteLines.length + multLines.length) * 12 + 14;
-
-  // Breakdown card (cream surface)
-  card(M, y - 6, W, cardH, C.soft);
-
-  let by = y + 18;
-
-  const lineItem = (label, value, bold = false) => {
-    doc.setFont("helvetica", bold ? "bold" : "normal");
-    doc.setFontSize(10);
-    setText(bold ? C.ink : C.muted);
-    doc.text(label, M + 16, by);
-    doc.text(value, pageW - M - 16 - doc.getTextWidth(value), by);
-    by += 16;
+  const heading = (title) => {
+    font(12, COLOR.ink, "bold");
+    doc.text(title, margin, y + 11);
+    line(y + 18);
+    y += 28;
   };
 
-  if (base != null)
-    lineItem(
-      `${t("quote.pdf.baseScopeRef")} · ${planName(estimate, t)}`,
-      money(base, lang),
-    );
-  if (addons != null)
-    lineItem(t("quote.pdf.addons"), money(addons, lang));
+  startPage(true);
 
-  lineItem(
-    t(estimate.plan === "custom" ? "quote.pdf.domainSsl" : "quote.pdf.domainHosting"),
-    t("quote.pdf.included"),
+  // El total de referencia conserva el mismo rango y redondeo que la pantalla.
+  const rate = 16;
+  const formatTax = new Intl.NumberFormat(locale, { style: "currency", currency });
+  const prices = estimate.priceMode === "range"
+    ? [estimate.priceLow, estimate.priceHigh]
+    : [estimate.priceMode === "over" ? HARD_CAP : estimate.priceLow];
+  const split = prices.map((price) => {
+    const gross = quoteAmount(price, lang, extraEmails) * 100;
+    const net = Math.round(gross * 100 / (100 + rate));
+    return { net, vat: gross - net };
+  });
+  const taxText = (key) => split.map((amount) => formatTax.format(amount[key] / 100)).join(" – ");
+  const heroX = margin + 15;
+  rect(margin, y, width, 100, COLOR.ink, 11);
+  font(10, "#b9e3d1", "bold");
+  doc.text(pdf(extraEmails ? "firstYearTotal" : "estimatedInvestment"), heroX, y + 19);
+  font(27, COLOR.white, "bold");
+  doc.text(total, heroX, y + 48);
+  font(10, COLOR.white);
+  doc.text(`${pdf("time")}: ${estimate.days[0]}–${estimate.days[1]} ${pdf("businessDays")}`, heroX, y + 69);
+  doc.text(`${pdf("scope")}: ${scope}`, heroX, y + 85);
+  y += 100;
+
+  const taxNote = estimate.priceMode === "range"
+    ? pdf("taxReference")
+    : `${pdf("taxReference")} ${pdf("taxMinimumNote")}`;
+  const taxNoteLines = linesFor(taxNote, width - 30, 8.5);
+  const taxHeight = 47 + taxNoteLines.length * 11;
+  rect(margin, y + 8, width, taxHeight, COLOR.mint, 9);
+  const taxColumns = [
+    [pdf("taxSubtotal"), taxText("net")],
+    [pdf("taxAmount").replace("{rate}", rate), taxText("vat")],
+  ];
+  taxColumns.forEach(([label, amount], i) => {
+    const x = heroX + i * (width / 2);
+    font(9, COLOR.muted);
+    doc.text(label, x, y + 25);
+    font(12, COLOR.ink, "bold");
+    doc.text(amount, x, y + 42);
+  });
+  font(8.5, COLOR.muted);
+  doc.text(taxNoteLines, heroX, y + 55, { lineHeightFactor: 1.25 });
+  y += taxHeight + 20;
+
+  if (summary.scopeIsReference) {
+    const reference = linesFor(t("quote.referenceScope"), width, 9);
+    font(9, COLOR.muted);
+    doc.text(reference, margin, y, { lineHeightFactor: 1.25 });
+    y += reference.length * 12 + 5;
+  }
+
+  const emailLabel = pdf("emailsValue")
+    .replace("{n}", String(summary.emails))
+    .replace("{inc}", String(summary.includedEmails))
+    .replace("{extra}", String(summary.extraEmails));
+
+  const projectFacts = [
+    [t("quote.steps.goal.short"), summary.goalLabel],
+    [pdf("functionality"), summary.featuresLabel || pdf("infoOnly")],
+    [pdf("pages"), `${summary.pagesLabel} · ${pdf("totalSections")}: ${summary.totalSections}`],
+    [pdf("supportLevel"), summary.supportLabel],
+    [pdf("sectionsPerPageAvg"), summary.sectionsLabel],
+    [pdf("emails"), emailLabel],
+    [t("quote.launchDate"), summary.launchDateLabel],
+    [t("quote.currentSite"), summary.currentSite],
+  ].filter(([, value]) => value);
+  const gap = 18;
+  const cell = (width - gap) / 2;
+  const factCells = projectFacts.map(([label, value]) => ({
+    label,
+    lines: linesFor(value, cell, 10),
+  }));
+
+  reserve(70);
+  heading(pdf("projectSummaryTitle"));
+  for (let index = 0; index < factCells.length; index += 2) {
+    const row = factCells.slice(index, index + 2);
+    const height = 18 + Math.max(...row.map(({ lines }) => lines.length)) * 12;
+    reserve(height);
+    row.forEach(({ label, lines }, i) => {
+      const x = margin + i * (cell + gap);
+      font(8.5, COLOR.green, "bold");
+      doc.text(label, x, y + 2);
+      font(10);
+      doc.text(lines, x, y + 16, { lineHeightFactor: 1.2 });
+    });
+    y += height;
+  }
+  y += 4;
+
+  const pricing = [
+    [`${pdf("baseScopeRef")} · ${scope}`, breakdown?.basePrice == null ? "" : money(breakdown.basePrice, lang)],
+    [pdf("addons"), breakdown?.addonsPrice ? money(breakdown.addonsPrice, lang) : ""],
+    [pdf(estimate.plan === "custom" ? "domainSsl" : "domainHosting"), pdf("included")],
+    [pdf("corporateEmailsAnnual"), extraEmails ? `${emailCostText(extraEmails, lang)} ${currency}` : ""],
+    [t("quote.investment"), extraEmails ? `${priceText(estimate, t, lang)} ${currency}` : ""],
+  ].filter(([, value]) => value);
+  const multipliers = breakdown?.multipliers ?? [];
+  const pricingNotes = linesFor(
+    [
+      multipliers.length ? `${pdf("multipliersApplied")}: ${multipliers.map((entry) => multiplierLabel(entry, t)).join(", ")}` : "",
+      pdf(estimate.plan === "custom" ? "noteCustom" : "noteDomainAndExtras"),
+    ].filter(Boolean).join("\n"),
+    width - 26, 8.5,
   );
-  lineItem(
-    t("quote.pdf.corporateEmailsAnnual"),
-    money(emailCost, lang),
-  );
+  const pricingHeight = pricing.length * 18 + pricingNotes.length * 11 + 22;
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  setText(C.faint);
-  by += 2;
-  doc.text(multLines, M + 16, by);
-  by += multLines.length * 12;
-  doc.text(noteLines, M + 16, by);
+  reserve(pricingHeight + 32);
+  heading(pdf("breakdownTitle"));
+  rect(margin, y - 3, width, pricingHeight, COLOR.paper, 9);
+  let rowY = y + 12;
+  pricing.forEach(([label, value]) => {
+    font(9.5, COLOR.muted);
+    doc.text(label, margin + 13, rowY);
+    font(9.5, COLOR.ink, "bold");
+    doc.text(value, pageW - margin - 13, rowY, { align: "right" });
+    rowY += 18;
+  });
+  font(8.5, COLOR.muted);
+  doc.text(pricingNotes, margin + 13, rowY - 2, { lineHeightFactor: 1.25 });
+  y += pricingHeight + 11;
 
-  y += cardH + 30;
+  const includes = pdf(`includes.${custom ? "custom" : estimate.plan}`)
+    .map((item) => linesFor(item, width - 13, 9.5));
+  const includesHeight = 28 + includes.reduce((height, lines) => height + lines.length * 12 + 3, 0);
+  const nextStep = linesFor(pdf("whatsappInstruction"), width - 26, 9.5);
+  const nextHeight = 29 + nextStep.length * 12;
+  reserve(includesHeight + nextHeight + 8);
+  heading(pdf("includesTitle"));
+  for (const item of includes) {
+    doc.setFillColor(COLOR.green);
+    doc.circle(margin + 2, y - 2, 1.5, "F");
+    font(9.5);
+    doc.text(item, margin + 11, y, { lineHeightFactor: 1.25 });
+    y += item.length * 12 + 3;
+  }
 
-  // ---------- Next step ----------
-  y = sectionTitle(t("quote.pdf.nextStepTitle"), y);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  setText(C.muted);
-  doc.text(t("quote.pdf.confirmScopeQuestion"), M, y);
+  y += 7;
+  rect(margin, y, width, nextHeight, COLOR.mint, 9);
+  font(10, COLOR.green, "bold");
+  doc.text(pdf("nextStepTitle"), margin + 13, y + 15);
+  font(9.5);
+  doc.text(nextStep, margin + 13, y + 28, { lineHeightFactor: 1.25 });
+  doc.link(margin, y, width, nextHeight, { url: waLink() });
 
-  y += 16;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  setText(C.ink);
-  doc.text(t("quote.pdf.whatsappInstruction"), M, y);
-
-  // ---------- Footer disclaimer ----------
-  const footY = pageH - 70;
-  hr(footY - 14);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  setText(C.muted);
-
-  const disclaimer = t("quote.pdf.disclaimer");
-  const dLines = doc.splitTextToSize(disclaimer, W);
-  doc.text(dLines, M, footY);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  setText(C.faint);
-  doc.text(
-    `${t("quote.pdf.footerContact")}: ${CONTACT.phone} • ${CONTACT.website}`,
-    M,
-    footY + 26,
-  );
+  const pageCount = doc.getNumberOfPages();
+  const disclaimer = linesFor(pdf("disclaimer"), width, 8.5);
+  for (let page = 1; page <= pageCount; page += 1) {
+    doc.setPage(page);
+    line(bottom + 12);
+    font(8.5, COLOR.muted);
+    doc.text(disclaimer, margin, bottom + 25, { lineHeightFactor: 1.25 });
+    const footerY = bottom + 30 + disclaimer.length * 11;
+    doc.text(`${CONTACT.phone}  ·  ${CONTACT.website}`, margin, footerY);
+    doc.text(`${page} / ${pageCount}`, pageW - margin, footerY, { align: "right" });
+  }
 
   return doc;
 }

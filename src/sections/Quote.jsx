@@ -4,7 +4,7 @@ import {
   ArrowRight,
   Boxes,
   CalendarCheck,
-  CalendarRange,
+  ChevronDown,
   Check,
   Clock,
   Compass,
@@ -13,55 +13,62 @@ import {
   ExternalLink,
   FileText,
   FolderCheck,
-  Hourglass,
+  Images,
   Languages,
   Layers3,
   LayoutDashboard,
   LoaderCircle,
   Mail,
   MessageCircle,
-  Minus,
   Newspaper,
   PenLine,
   Plug,
-  Plus,
+  SlidersHorizontal,
   Sparkles,
   X,
-  Zap,
 } from "lucide-react";
 import { useLang } from "../i18n.jsx";
 import Reveal from "../components/Reveal.jsx";
-import { Section, SectionHeader } from "../components/ui/index.jsx";
+import { Button, Section, SectionHeader } from "../components/ui/index.jsx";
 import { waLink } from "../data/site.js";
 import { money, CURRENCY } from "../money.js";
 import { track } from "../analytics.js";
+import LaunchDate from "./quote/LaunchDate.jsx";
+import { earliestLaunch } from "./quote/dates.js";
 import {
   ADVANCED_SYSTEM_KEY,
   DEFAULT_ANSWERS,
-  EMAIL_PRICE,
   FEATURE_KEYS,
   PAGES_OPTIONS,
   SECTIONS_OPTIONS,
   SUPPORT_OPTIONS,
-  TIMELINE_OPTIONS,
   buildSummary,
   computeQuote,
+  emailCostText,
   featureI18nKey,
   multiplierLabel,
-  normalizeEmails,
   planName,
   priceText,
 } from "./quote/engine.js";
 
 /**
- * Cotizador instantáneo (wizard de 5 pasos + estimación en vivo + PDF).
+ * Cotizador instantáneo (wizard de 3 pasos + estimación en vivo + PDF).
  * - Toda la lógica de precios/tiempos vive en ./quote/engine.js (pura).
  * - El PDF (jspdf) se carga con import() dinámico solo al pedirlo.
  */
 
-const STEP_KEYS = ["structure", "functionality", "support", "infra", "time"];
+const STEP_KEYS = ["goal", "functionality", "support", "projectInfo"];
+const GOAL_OPTIONS = [
+  { id: "contact", pagesId: "p1", icon: MessageCircle },
+  { id: "showcase", pagesId: "p2_3", icon: Images },
+  { id: "transactions", pagesId: "p1", icon: CreditCard },
+  { id: "unsure", pagesId: "p1", icon: Compass },
+];
+const BASIC_FEATURES = ["contact", "booking", "payments", "multilanguage"];
+const ADVANCED_FEATURES = FEATURE_KEYS.filter((key) => !BASIC_FEATURES.includes(key));
 
 const FEATURE_ICONS = {
+  contact: MessageCircle,
   blog: Newspaper,
   multilanguage: Languages,
   booking: CalendarCheck,
@@ -71,7 +78,6 @@ const FEATURE_ICONS = {
   integrations: Plug,
 };
 const SUPPORT_ICONS = { ready: FolderCheck, guidance: Compass, full: PenLine };
-const TIMELINE_ICONS = { flexible: Hourglass, standard: CalendarRange, accelerated: Zap };
 
 const FOCUS_RING =
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-50";
@@ -120,7 +126,7 @@ function RadioCards({ labelId, options, value, onChange, className = "", renderO
             type="button"
             role="radio"
             aria-checked={active}
-            tabIndex={active ? 0 : -1}
+            tabIndex={active || (value == null && i === 0) ? 0 : -1}
             onClick={() => onChange(o.id)}
             className={`group relative w-full rounded-2xl border text-left transition duration-200 active:scale-[0.99] ${FOCUS_RING} ${
               active
@@ -173,7 +179,7 @@ function FeatureCard({ id, icon, checked, onChange, label, note }) {
   return (
     <label
       htmlFor={id}
-      className={`group relative flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-400 active:scale-[0.99] ${
+      className={`group relative flex min-h-24 cursor-pointer items-center gap-3.5 rounded-2xl border p-4 transition duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-400 active:scale-[0.99] ${
         checked
           ? "border-primary-400/70 bg-primary-500/[0.09] shadow-[0_0_0_1px] shadow-primary-400/40"
           : "border-white/8 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"
@@ -191,7 +197,7 @@ function FeatureCard({ id, icon, checked, onChange, label, note }) {
         <span className={`block text-sm font-semibold ${checked ? "text-text-900" : "text-text-700"}`}>
           {label}
         </span>
-        <span className="mt-1 block text-[13px] leading-relaxed text-text-300 sm:text-xs">{note}</span>
+        {note && <span className="mt-1 block text-[13px] leading-relaxed text-text-300 sm:text-xs">{note}</span>}
       </span>
       <span
         aria-hidden="true"
@@ -205,17 +211,6 @@ function FeatureCard({ id, icon, checked, onChange, label, note }) {
         />
       </span>
     </label>
-  );
-}
-
-function QuestionLabel({ id, children, hint }) {
-  return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h4 id={id} className="text-[15px] font-semibold text-text-900">
-        {children}
-      </h4>
-      {hint && <span className="text-xs text-text-300">{hint}</span>}
-    </div>
   );
 }
 
@@ -368,17 +363,48 @@ export default function InstantQuoteSection() {
   const uid = useId();
 
   const [step, setStep] = useState(0);
+  const [goal, setGoal] = useState(null);
+  const [detailsAdjusted, setDetailsAdjusted] = useState(false);
+  const [selectedLaunchDate, setLaunchDate] = useState("");
+  const [currentSite, setCurrentSite] = useState("");
+  const [featuresUnsure, setFeaturesUnsure] = useState(false);
   const [answers, setAnswers] = useState(DEFAULT_ANSWERS);
   const set = useCallback((patch) => setAnswers((a) => ({ ...a, ...patch })), []);
-  const setFeature = (k, v) =>
-    setAnswers((a) => ({ ...a, features: { ...a.features, [k]: v } }));
+  const setFeature = (key, value) => {
+    setFeaturesUnsure(false);
+    setAnswers((a) => ({ ...a, features: { ...a.features, [key]: value } }));
+  };
+  const chooseGoal = (id) => {
+    setGoal(id);
+    if (!detailsAdjusted) set({ pagesId: GOAL_OPTIONS.find((option) => option.id === id).pagesId });
+  };
 
   // Cálculo (lógica pura en ./quote/engine.js)
   const q = useMemo(() => computeQuote(answers), [answers]);
+  const today = new Date();
+  const earliestEstimatedDate = earliestLaunch(today, q.days[0]);
+  const advanceDays = Math.min(5, Math.floor(q.days[0] / 4));
+  const minimumLaunchDate = earliestLaunch(today, q.days[0] - advanceDays);
+  const launchDate = selectedLaunchDate >= minimumLaunchDate ? selectedLaunchDate : "";
+  const isEarlyLaunch = Boolean(launchDate && launchDate < earliestEstimatedDate);
+  const launchDateLabel = isEarlyLaunch ? `${launchDate} · ${t("quote.calendar.earlyConfirmation")}` : launchDate;
   const summary = useMemo(() => buildSummary(answers, q, t), [answers, q, t]);
+  const featuresLabel = featuresUnsure
+    ? t("quote.unsureFeatures")
+    : [
+        answers.features.contact ? t("quote.features.contact.label") : "",
+        q.selectedAddons.length ? summary.featuresLabel : "",
+      ].filter(Boolean).join(", ") || summary.featuresLabel;
+  const site = currentSite.trim();
+  const goalLabel = goal ? t(`quote.goals.${goal}`) : "";
+  const scopeIsReference = !detailsAdjusted && q.plan === "starter" && (!goal || goal === "unsure");
   const isCustom = q.isCustom;
   const plan = planName(q, t);
   const price = priceText(q, t, lang);
+  const annualEmailPrice = emailCostText(q.extraEmails, lang);
+  const firstYearPrice = q.extraEmails ? priceText(q, t, lang, q.extraEmails) : "";
+  const displayedPrice = firstYearPrice || price;
+  const displayedPriceLabel = t(q.extraEmails ? "quote.firstYearTotal" : "quote.investment");
   const cur = CURRENCY[lang];
 
   /* ---------- PDF (carga dinámica) ---------- */
@@ -390,7 +416,7 @@ export default function InstantQuoteSection() {
   const makeDoc = async () => {
     const { buildPdf } = await loadPdfModule();
     return buildPdf({
-      summary,
+      summary: { ...summary, featuresLabel, goalLabel, launchDateLabel, currentSite: site, scopeIsReference },
       estimate: {
         plan: q.plan,
         priceMode: q.priceMode,
@@ -403,7 +429,6 @@ export default function InstantQuoteSection() {
         basePrice: q.basePrice,
         addonsPrice: q.addonsPrice,
         multipliers: q.multipliers,
-        emailCost: summary.emailCost,
       },
       t,
       lang,
@@ -454,11 +479,17 @@ export default function InstantQuoteSection() {
   const waHref = waLink(
     [
       t("quote.whatsappMsg"),
-      `• ${t("quote.waInvestment")}: ${price} ${cur}`,
+      `• ${t(q.extraEmails ? "quote.firstYearTotal" : "quote.waInvestment")}: ${displayedPrice} ${cur}`,
+      firstYearPrice ? `• ${t("quote.investment")}: ${price} ${cur}` : "",
+      firstYearPrice ? `• ${t("quote.emailAnnual")}: ${annualEmailPrice} ${cur}` : "",
       `• ${t("quote.waTime")}: ${q.days[0]}–${q.days[1]} ${t("quote.businessDays")}`,
       `• ${t("quote.waScope")}: ${plan} · ${t("quote.pages")} ${summary.pagesLabel} · ${t("quote.totalSections")} ${summary.totalSections}`,
-      `• ${t("quote.waFeatures")}: ${summary.featuresLabel}`,
-    ].join("\n"),
+      goalLabel ? `• ${t("quote.steps.goal.short")}: ${goalLabel}` : "",
+      `• ${t("quote.waFeatures")}: ${featuresLabel}`,
+      scopeIsReference ? t("quote.referenceScope") : "",
+      launchDate ? `• ${t("quote.launchDate")}: ${launchDateLabel}` : "",
+      site ? `• ${t("quote.currentSite")}: ${site}` : "",
+    ].filter(Boolean).join("\n"),
   );
 
   /* ---------- Navegación entre pasos ---------- */
@@ -500,110 +531,68 @@ export default function InstantQuoteSection() {
   }, []);
   const showBar = inQuote && !panelVisible;
 
-  const scrollToPanel = () =>
-    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollToPanel = () => {
+    const panel = panelRef.current;
+    panel?.focus({ preventScroll: true });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
 
   const stepKey = STEP_KEYS[step];
   const isLast = step === STEP_KEYS.length - 1;
-  const pagesOptions = PAGES_OPTIONS;
+  const fieldClass = `w-full min-w-0 rounded-xl border border-white/12 bg-bg-50 px-3 py-2.5 text-text-900 ${FOCUS_RING}`;
+  const updateStructure = (key, value) => {
+    setDetailsAdjusted(true);
+    set({ [key]: value });
+  };
 
-  /* ---------- Contenido de cada paso ---------- */
+  const renderFeatures = (keys) => keys.map((key) => (
+    <FeatureCard
+      key={key}
+      id={`${uid}-f-${key}`}
+      icon={FEATURE_ICONS[key]}
+      checked={Boolean(answers.features[key])}
+      onChange={(value) => setFeature(key, value)}
+      label={t(`quote.features.${featureI18nKey(key)}.label`)}
+      note={t(`quote.features.${featureI18nKey(key)}.note`)}
+    />
+  ));
+
   const renderStep = () => {
-    if (stepKey === "structure") {
+    if (stepKey === "goal") {
       return (
-        <div className="space-y-8">
-          <div>
-            <QuestionLabel id={`${uid}-q1`}>{t("quote.q1")}</QuestionLabel>
-            <RadioCards
-              labelId={`${uid}-q1`}
-              options={pagesOptions}
-              value={answers.pagesId}
-              onChange={(id) => set({ pagesId: id })}
-              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-              renderOption={(o, active) => (
-                <span className="flex flex-col gap-3 p-4">
-                  <RadioDot active={active} />
-                  <span>
-                    <span className="block font-display text-2xl font-semibold tracking-tight text-text-900 tabular-nums">
-                      {o.label}
-                    </span>
-                    <span className="text-xs text-text-300">
-                      {o.label === "1" ? t("quote.q1_suffix_singular") : t("quote.q1_suffix_plural")}
-                    </span>
-                  </span>
-                </span>
-              )}
-            />
-            <Hint>
-              {t("quote.q1_help_a")} <code className="text-text-500">/services</code> {t("quote.q1_help_b")}{" "}
-              <code className="text-text-500">/contact</code>.{" "}
-              <span className="text-text-500">{t("quote.q1_planHint")}</span>
-            </Hint>
-          </div>
-
-          <div>
-            <QuestionLabel id={`${uid}-q2`}>{t("quote.q2")}</QuestionLabel>
-            <RadioCards
-              labelId={`${uid}-q2`}
-              options={SECTIONS_OPTIONS}
-              value={answers.sectionsId}
-              onChange={(id) => set({ sectionsId: id })}
-              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-              renderOption={(o, active) => (
-                <span className="flex flex-col gap-3 p-4">
-                  <RadioDot active={active} />
-                  <span>
-                    <span className="block font-display text-2xl font-semibold tracking-tight text-text-900 tabular-nums">
-                      {o.label}
-                    </span>
-                    <span className="text-xs text-text-300">{t("quote.q2_suffix")}</span>
-                  </span>
-                </span>
-              )}
-            />
-            <Hint>
-              {t("quote.q2_help_a")} <span className="font-medium text-text-500">hero</span> {t("quote.q2_help_b")}{" "}
-              <span className="font-medium text-text-500">footer</span>. {t("quote.q2_help_density")}
-            </Hint>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary-400/20 bg-primary-500/[0.06] p-4 text-sm">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-400/15 px-3 py-1 text-xs font-semibold text-primary-200">
-              <Layers3 className="h-3.5 w-3.5" aria-hidden="true" />
-              {t("quote.estimatedTotalSections")}: {q.totalSections}
+        <RadioCards
+          labelId={`${uid}-step-title`}
+          options={GOAL_OPTIONS}
+          value={goal}
+          onChange={chooseGoal}
+          className="grid auto-rows-fr gap-3 sm:grid-cols-2"
+          renderOption={(option, active) => (
+            <span className="flex min-h-24 items-center gap-3 p-4 text-sm font-semibold text-text-900 sm:gap-4 sm:p-5">
+              <IconBadge icon={option.icon} active={active} />
+              <span className="flex-1">{t(`quote.goals.${option.id}`)}</span>
+              <RadioDot active={active} />
             </span>
-            <span className="inline-flex items-center rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-text-700">
-              {t("quote.scopeLevel")}: {plan}
-            </span>
-            {q.sectionsOpt.density !== 1 && (
-              <span className="inline-flex items-center rounded-full border border-primary-400/20 bg-primary-400/10 px-3 py-1 text-xs font-medium text-primary-200">
-                {multiplierLabel({ key: "density", value: q.sectionsOpt.density }, t)}
-              </span>
-            )}
-            <p className="w-full pt-1 text-[13px] leading-relaxed text-text-300 sm:text-xs">{t("quote.structureHint")}</p>
-          </div>
-        </div>
+          )}
+        />
       );
     }
 
     if (stepKey === "functionality") {
       return (
         <div>
-          <QuestionLabel id={`${uid}-q3`} hint={t("quote.pickAny")}>
-            {t("quote.q3")}
-          </QuestionLabel>
-          <div role="group" aria-labelledby={`${uid}-q3`} className="grid gap-3 sm:grid-cols-2">
-            {FEATURE_KEYS.map((k) => (
-              <FeatureCard
-                key={k}
-                id={`${uid}-f-${k}`}
-                icon={FEATURE_ICONS[k]}
-                checked={answers.features[k]}
-                onChange={(v) => setFeature(k, v)}
-                label={t(`quote.features.${featureI18nKey(k)}.label`)}
-                note={t(`quote.features.${featureI18nKey(k)}.note`)}
-              />
-            ))}
+          <div role="group" aria-labelledby={`${uid}-step-title`} className="grid gap-3 sm:grid-cols-2">
+            {renderFeatures(BASIC_FEATURES)}
+            <FeatureCard
+              id={`${uid}-features-unsure`}
+              icon={Compass}
+              checked={featuresUnsure}
+              onChange={(value) => {
+                setFeaturesUnsure(value);
+                if (value) set({ features: DEFAULT_ANSWERS.features });
+              }}
+              label={t("quote.unsureFeatures")}
+            />
           </div>
 
           {isCustom && (
@@ -625,151 +614,48 @@ export default function InstantQuoteSection() {
       );
     }
 
-    if (stepKey === "support") {
+    if (stepKey === "projectInfo") {
       return (
-        <div>
-          <QuestionLabel id={`${uid}-q4`}>{t("quote.q4")}</QuestionLabel>
-          <RadioCards
-            labelId={`${uid}-q4`}
-            options={SUPPORT_OPTIONS.map((id) => ({ id }))}
-            value={answers.support}
-            onChange={(id) => set({ support: id })}
-            className="grid gap-3"
-            renderOption={(o, active) => (
-              <span className="flex items-center gap-4 p-4">
-                <IconBadge icon={SUPPORT_ICONS[o.id]} active={active} />
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-sm font-semibold ${active ? "text-text-900" : "text-text-700"}`}>
-                    {t(`quote.supportOptions.${o.id}`)}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] leading-relaxed text-text-300 sm:text-xs">
-                    {t(`quote.supportDesc.${o.id}`)}
-                  </span>
-                </span>
-                <RadioDot active={active} />
-              </span>
-            )}
-          />
-          <Hint>{t("quote.supportHint")}</Hint>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <LaunchDate id={`${uid}-launch`} value={launchDate} onChange={setLaunchDate}
+            minimumDate={minimumLaunchDate} isEarly={isEarlyLaunch}
+            invalidated={Boolean(selectedLaunchDate && !launchDate)} lang={lang} t={t} fieldClass={fieldClass} />
+          <label className="grid min-w-0 gap-2 text-sm font-medium text-text-700">
+            {t("quote.currentSite")}
+            <input type="text" inputMode="url" autoComplete="url" placeholder="https://…" maxLength={200}
+              value={currentSite} onChange={(event) => setCurrentSite(event.target.value)} className={fieldClass} />
+          </label>
         </div>
       );
     }
 
-    if (stepKey === "infra") {
-      const n = q.emailCount;
-      const btn = `grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-text-900 transition hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-white/[0.04] ${FOCUS_RING}`;
-      return (
-        <div>
-          <QuestionLabel id={`${uid}-q5`}>{t("quote.q5")}</QuestionLabel>
-          <div className="rounded-2xl border border-white/8 bg-white/[0.025] p-5">
-            <label htmlFor={`${uid}-emails`} className="flex items-center gap-2 text-sm font-medium text-text-700">
-              <Mail className="h-4 w-4 text-primary-300" aria-hidden="true" />
-              {t("quote.emailsLabel")}
-            </label>
-            <div className="mt-4 flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className={btn}
-                  onClick={() => setAnswers((a) => ({ ...a, emails: Math.max(0, normalizeEmails(a.emails) - 1) }))}
-                  disabled={n <= 0}
-                  aria-label={t("quote.decrease")}
-                  aria-controls={`${uid}-emails`}
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <input
-                  id={`${uid}-emails`}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  value={answers.emails}
-                  onChange={(e) => set({ emails: e.target.value })}
-                  aria-describedby={`${uid}-emails-inc`}
-                  className="h-12 w-20 rounded-xl border border-white/12 bg-bg-50 text-center font-display text-xl font-semibold text-text-900 tabular-nums [appearance:textfield] focus:border-primary-400/60 focus:outline-none focus:ring-2 focus:ring-primary-400/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-                <button
-                  type="button"
-                  className={btn}
-                  onClick={() => setAnswers((a) => ({ ...a, emails: normalizeEmails(a.emails) + 1 }))}
-                  aria-label={t("quote.increase")}
-                  aria-controls={`${uid}-emails`}
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
-              <p id={`${uid}-emails-inc`} className="text-sm text-text-500">
-                {t("quote.emailsIncluded_a")} <span className="font-semibold text-text-900">{plan}</span>{" "}
-                {t("quote.emailsIncluded_b")}{" "}
-                <span className="font-semibold text-text-900 tabular-nums">{q.includedEmails}</span>{" "}
-                {q.includedEmails === 1 ? t("quote.emailsIncludedOne") : t("quote.emailsIncludedMany")}
-              </p>
-            </div>
-            <dl className="mt-5 space-y-2 border-t border-white/8 pt-4 text-sm" aria-live="polite">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-text-500">{t("quote.emailsExtra")}</dt>
-                <dd className="font-semibold text-text-900 tabular-nums">
-                  {q.extraEmails}{" "}
-                  <span className="font-normal text-text-300">
-                    × {money(EMAIL_PRICE, lang)} {t("quote.perAccount_a")}
-                  </span>
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-text-500">{t("quote.emailCostLabel")}</dt>
-                <dd className="font-semibold text-text-900 tabular-nums">
-                  {money(q.emailCost, lang)} <span className="font-normal text-text-300">{t("quote.perYear")}</span>
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-[13px] text-text-300 sm:text-xs">
-              {money(EMAIL_PRICE, lang)} {t("quote.perAccount_a")} {t("quote.perAccount_b")}
-            </p>
-          </div>
-          <Hint>{t("quote.emailHint")}</Hint>
-        </div>
-      );
-    }
-
-    // time
     return (
       <div>
-        <QuestionLabel id={`${uid}-q6`}>{t("quote.q6")}</QuestionLabel>
         <RadioCards
-          labelId={`${uid}-q6`}
-          options={TIMELINE_OPTIONS.map((id) => ({ id }))}
-          value={answers.timeline}
-          onChange={(id) => set({ timeline: id })}
+          labelId={`${uid}-step-title`}
+          options={SUPPORT_OPTIONS.map((id) => ({ id }))}
+          value={answers.support}
+          onChange={(id) => set({ support: id })}
           className="grid gap-3"
           renderOption={(o, active) => (
-            <span className="flex items-center gap-4 p-4">
-              <IconBadge icon={TIMELINE_ICONS[o.id]} active={active} />
+            <span className="flex min-h-24 items-center gap-4 p-4 sm:p-5">
+              <IconBadge icon={SUPPORT_ICONS[o.id]} active={active} />
               <span className="min-w-0 flex-1">
                 <span className={`block text-sm font-semibold ${active ? "text-text-900" : "text-text-700"}`}>
-                  {t(`quote.timeline.${o.id}`)}
+                  {t(`quote.supportOptions.${o.id}`)}
                 </span>
                 <span className="mt-0.5 block text-[13px] leading-relaxed text-text-300 sm:text-xs">
-                  {t(`quote.timelineDesc.${o.id}`)}
+                  {t(`quote.supportDesc.${o.id}`)}
                 </span>
               </span>
               <RadioDot active={active} />
             </span>
           )}
         />
-        <Hint>{t("quote.timelineHint")}</Hint>
+        <Hint>{t("quote.supportHint")}</Hint>
       </div>
     );
   };
-
-  const priceNode = q.priceMode !== "range" ? (
-    <>{price}</>
-  ) : (
-    <>
-      {money(q.priceLow, lang)}
-      <span className="mx-1.5 text-text-300">–</span>
-      {money(q.priceHigh, lang)}
-    </>
-  );
 
   return (
     <>
@@ -779,19 +665,25 @@ export default function InstantQuoteSection() {
       </div>
 
       <SectionHeader
-        eyebrow={t("quote.badge")}
         title={t("quote.title")}
         accent={t("quote.titleAccent")}
         desc={t("quote.desc")}
       />
 
-      <div ref={wrapRef} className="mt-12 grid grid-cols-1 items-start gap-6 lg:mt-16 lg:grid-cols-12 lg:gap-8">
+      <div className="mt-5 flex justify-center">
+        <Button href={waLink(t("quote.directWhatsAppMessage"))} target="_blank" rel="noopener" size="sm">
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          {t("quote.directWhatsApp")}
+        </Button>
+      </div>
+
+      <div ref={wrapRef} className="mt-8 grid grid-cols-1 items-start gap-6 lg:mt-10 lg:grid-cols-12 lg:gap-8">
         {/* ---------------- Wizard ---------------- */}
         <Reveal className="min-w-0 lg:col-span-7">
           <div className="card overflow-hidden rounded-3xl!">
             {/* Stepper */}
             <nav aria-label={t("quote.stepsLabel")} className="border-b border-white/8 px-4 pb-4 pt-5 sm:px-6">
-              <ol className="grid grid-cols-5">
+              <ol className="grid grid-cols-4">
                 {STEP_KEYS.map((k, i) => {
                   const done = i < step;
                   const current = i === step;
@@ -830,7 +722,7 @@ export default function InstantQuoteSection() {
                             current ? "text-text-900" : done ? "text-text-500" : "text-text-300"
                           }`}
                         >
-                          {t(`quote.steps.${k}.title`)}
+                          {t(`quote.steps.${k}.short`)}
                         </span>
                       </button>
                     </li>
@@ -846,13 +738,16 @@ export default function InstantQuoteSection() {
                   {t("quote.step")} {step + 1} {t("quote.of")} {STEP_KEYS.length}
                 </p>
                 <h3
+                  id={`${uid}-step-title`}
                   ref={headingRef}
                   tabIndex={-1}
                   className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-text-900 focus:outline-none"
                 >
                   {t(`quote.steps.${stepKey}.title`)}
                 </h3>
-                <p className="mt-1 text-sm text-text-500">{t(`quote.steps.${stepKey}.subtitle`)}</p>
+                {(stepKey === "functionality" || stepKey === "projectInfo") && (
+                  <p className="mt-1 text-sm text-text-500">{t(`quote.steps.${stepKey}.subtitle`)}</p>
+                )}
               </div>
 
               <StepPanel key={step}>{renderStep()}</StepPanel>
@@ -871,13 +766,11 @@ export default function InstantQuoteSection() {
                 {isLast ? (
                   <button
                     type="button"
-                    onClick={openPdfPreview}
-                    onPointerEnter={preloadPdf}
-                    onFocus={preloadPdf}
+                    onClick={scrollToPanel}
                     className={`group inline-flex h-11 items-center gap-2 rounded-full bg-primary-400 px-6 text-sm font-semibold text-[hsl(167,60%,6%)] shadow-[0_8px_30px_-8px] shadow-primary-400/50 transition hover:bg-primary-300 active:scale-[0.98] ${FOCUS_RING}`}
                   >
-                    {t("quote.seeSummary")}
-                    <FileText className="h-4 w-4" aria-hidden="true" />
+                    {t("quote.seeEstimate")}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : (
                   <button
@@ -890,6 +783,52 @@ export default function InstantQuoteSection() {
                   </button>
                 )}
               </div>
+
+              <details className="group/details mt-5 rounded-2xl border border-white/10 bg-white/[0.025] open:border-primary-400/30">
+                <summary className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 text-sm font-semibold text-text-900 transition hover:bg-white/[0.05] [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+                  <SlidersHorizontal className="h-4 w-4 text-primary-300" aria-hidden="true" />
+                  <span className="flex-1">{t("quote.adjustDetails")}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-text-300 transition-transform group-open/details:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <div className="space-y-4 border-t border-white/8 px-4 py-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <label className="grid gap-2 text-sm font-medium text-text-700">
+                      {t("quote.pages")}
+                      <span className="relative block">
+                        <select className={`${fieldClass} appearance-none pr-9`} value={answers.pagesId} onChange={(event) => updateStructure("pagesId", event.target.value)}>
+                          {PAGES_OPTIONS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-300" aria-hidden="true" />
+                      </span>
+                    </label>
+                    <label className="grid gap-2 text-sm font-medium text-text-700">
+                      {t("quote.sectionsPerPage")}
+                      <span className="relative block">
+                        <select className={`${fieldClass} appearance-none pr-9`} value={answers.sectionsId} onChange={(event) => updateStructure("sectionsId", event.target.value)}>
+                          {SECTIONS_OPTIONS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-300" aria-hidden="true" />
+                      </span>
+                    </label>
+                    <label className="grid gap-2 text-sm font-medium text-text-700">
+                      {t("quote.q5")}
+                      <input type="number" inputMode="numeric" min={0} className={fieldClass}
+                        value={answers.emails} onChange={(event) => set({ emails: event.target.value })} />
+                    </label>
+                  </div>
+                  {q.extraEmails > 0 && (
+                    <p className="text-sm text-text-500">{t("quote.emailAnnual")}: <strong className="text-text-900">{annualEmailPrice} {cur}</strong></p>
+                  )}
+                  <details className="border-t border-white/8 pt-3">
+                    <summary className={`cursor-pointer rounded text-sm font-medium text-text-700 ${FOCUS_RING}`}>
+                      {t("quote.advancedFeatures")}
+                    </summary>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {renderFeatures(ADVANCED_FEATURES)}
+                    </div>
+                  </details>
+                </div>
+              </details>
             </div>
           </div>
         </Reveal>
@@ -898,6 +837,7 @@ export default function InstantQuoteSection() {
         <aside
           ref={panelRef}
           id="quote-estimate"
+          tabIndex={-1}
           aria-label={t("quote.realtime")}
           className="min-w-0 scroll-mt-24 lg:sticky lg:top-28 lg:col-span-5"
         >
@@ -924,16 +864,23 @@ export default function InstantQuoteSection() {
                     </span>
                   </div>
 
-                  <p className="mt-6 text-sm text-text-500">{t("quote.investment")} ({cur})</p>
+                  <p className="mt-6 text-sm text-text-500">{displayedPriceLabel} ({cur})</p>
                   <p
                     key={`${q.priceLow}-${q.priceMode}`}
                     className="mt-1 font-display text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-text-900 tabular-nums motion-safe:animate-[quote-pop_.35s_ease-out] sm:text-5xl"
                   >
-                    {priceNode}
+                    {displayedPrice}
                   </p>
+                  <p className="mt-2 text-sm text-text-500">{t("quote.taxNote")}</p>
+                  {firstYearPrice && (
+                    <p className="mt-1 text-sm text-text-500">
+                      {t("quote.firstYearEmailNote")} <strong className="text-text-900">{annualEmailPrice} {cur} {t("quote.perYear")}</strong>
+                    </p>
+                  )}
+                  {scopeIsReference && <p className="mt-2 text-sm text-text-500">{t("quote.referenceScope")}</p>}
                   {lang === "es" && q.priceMode === "range" && (
                     <p className="mt-2 text-sm text-text-500 tabular-nums">
-                      ≈ ${Math.round(q.priceLow).toLocaleString("en-US")} – ${Math.round(q.priceHigh).toLocaleString("en-US")} USD
+                      ≈ {priceText(q, t, "en", q.extraEmails)} USD
                     </p>
                   )}
                   <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm text-text-700">
@@ -978,6 +925,12 @@ export default function InstantQuoteSection() {
                       {t("quote.includedFactors")}
                     </p>
                     <dl className="mt-3 space-y-2 text-sm">
+                      {q.extraEmails > 0 && (
+                        <div className="flex items-center justify-between gap-3">
+                          <dt className="text-text-500">{t("quote.investment")}</dt>
+                          <dd className="text-right font-semibold text-text-900 tabular-nums">{price}</dd>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between gap-3">
                         <dt className="text-text-500">
                           {t("quote.base")} ({plan})
@@ -1020,7 +973,7 @@ export default function InstantQuoteSection() {
                         {t("quote.corporateEmails")}
                       </span>
                       <span className="shrink-0 whitespace-nowrap font-semibold text-text-900 tabular-nums">
-                        {money(q.emailCost, lang)} <span className="font-normal text-text-300">{t("quote.perYear")}</span>
+                        {annualEmailPrice} <span className="font-normal text-text-300">{t("quote.perYear")}</span>
                       </span>
                     </div>
                     <p className="mt-1 pl-6 text-xs text-text-300 tabular-nums">
@@ -1030,13 +983,22 @@ export default function InstantQuoteSection() {
                   </div>
 
                   <div className="grid gap-2.5 sm:grid-cols-2">
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener"
+                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary-400 px-5 text-sm font-semibold text-[hsl(167,60%,6%)] transition hover:bg-primary-300 sm:col-span-2 ${FOCUS_RING}`}
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      {t("quote.whatsappCta")}
+                    </a>
                     <button
                       type="button"
                       onClick={openPdfPreview}
                       onPointerEnter={preloadPdf}
                       onFocus={preloadPdf}
                       aria-busy={pdfBusy === "preview"}
-                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary-400 px-5 text-sm font-semibold text-[hsl(167,60%,6%)] shadow-[0_8px_30px_-8px] shadow-primary-400/50 transition hover:bg-primary-300 active:scale-[0.98] ${FOCUS_RING}`}
+                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-5 text-sm font-semibold text-text-900 transition hover:bg-white/10 ${FOCUS_RING}`}
                     >
                       <FileText className="h-4 w-4" aria-hidden="true" />
                       {t("quote.previewPdf")}
@@ -1057,15 +1019,6 @@ export default function InstantQuoteSection() {
                       )}
                       {pdfBusy === "download" ? t("quote.loadingPdf") : t("quote.downloadPdf")}
                     </button>
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noopener"
-                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-primary-200 transition hover:bg-primary-400/10 sm:col-span-2 ${FOCUS_RING}`}
-                    >
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      {t("quote.whatsappCta")}
-                    </a>
                   </div>
                   {pdfError && !pdfOpen && (
                     <p role="alert" className="text-xs text-error-500">
@@ -1086,7 +1039,7 @@ export default function InstantQuoteSection() {
 
       {/* Anuncio para lectores de pantalla */}
       <p className="sr-only" aria-live="polite">
-        {t("quote.estimateAria")}: {price} {cur}, {q.days[0]}–{q.days[1]} {t("quote.businessDays")}
+        {displayedPriceLabel}: {displayedPrice} {cur}, {q.days[0]}–{q.days[1]} {t("quote.businessDays")}
       </p>
 
     </Section>
@@ -1103,10 +1056,10 @@ export default function InstantQuoteSection() {
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs text-text-300">
-              {t("quote.investment")} · {q.days[0]}–{q.days[1]} {t("quote.businessDays")}
+              {displayedPriceLabel} · {q.days[0]}–{q.days[1]} {t("quote.businessDays")}
             </p>
             <p className="truncate font-display text-xl font-semibold tracking-[-0.03em] text-text-900 tabular-nums">
-              {priceNode}
+              {displayedPrice}
             </p>
           </div>
           <button

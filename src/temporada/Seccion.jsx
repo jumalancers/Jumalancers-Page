@@ -21,7 +21,7 @@ export default function Seccion() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute left-1/2 top-10 h-[460px] w-[760px] max-w-full -translate-x-1/2 rounded-full glow-orb text-[hsl(350_60%_40%/0.12)]" />
       </div>
-      <SectionHeader eyebrow={t("temporada.seccion.eyebrow")} title={t("temporada.seccion.title")} accent={t("temporada.seccion.accent")} desc={t("temporada.seccion.desc")} />
+      <SectionHeader title={t("temporada.seccion.title")} accent={t("temporada.seccion.accent")} desc={t("temporada.seccion.desc")} />
 
       {!menos && (
         <div className="mx-auto mt-8 max-w-[408px]">

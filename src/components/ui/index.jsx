@@ -15,25 +15,12 @@ export function Section({ id, className = "", containerClassName = "", children,
   );
 }
 
-// Pastilla pequeña en mayúsculas sobre el título
-export function Eyebrow({ children, className = "" }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border border-primary-400/20 bg-primary-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-300 ${className}`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-primary-400" />
-      {children}
-    </span>
-  );
-}
-
 /**
  * Encabezado de sección.
  * title: texto principal; accent: fragmento final en serif itálica verde.
  * as: "h2" por defecto (solo el Hero usa h1).
  */
 export function SectionHeader({
-  eyebrow,
   title,
   accent,
   desc,
@@ -45,7 +32,6 @@ export function SectionHeader({
   const alignCls = align === "center" ? "mx-auto text-center items-center" : "items-start text-left";
   return (
     <Reveal className={`flex max-w-3xl flex-col gap-4 ${alignCls} ${className}`}>
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
       <H className="font-display text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-text-900 text-balance sm:text-4xl lg:text-5xl">
         {title}
         {accent && (

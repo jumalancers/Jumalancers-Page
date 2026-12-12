@@ -58,7 +58,6 @@ export function BlogIndex() {
     <>
       <PageHero
         crumbs={[{ label: ui.home, href: homeHref("") }, { label: b.eyebrow }]}
-        eyebrow={b.eyebrow}
         h1={b.h1}
         accent={b.accent}
         intro={b.intro}

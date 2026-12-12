@@ -80,7 +80,6 @@ export default function TemporadaPage() {
     <>
       <PageHero
         crumbs={[{ label: PAGE_UI[lang].home, href: homeHref("") }, { label: c("eyebrow") }]}
-        eyebrow={`🎄 ${c("eyebrow")}`}
         h1={c("h1")}
         accent={c("accent")}
         intro={c("intro")}

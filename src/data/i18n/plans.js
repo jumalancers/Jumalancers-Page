@@ -4,7 +4,7 @@ export default {
     badge: "Planes y precios",
     title: "Precios claros para tu sitio web,",
     titleAccent: "sin sorpresas",
-    desc: "Diseño de páginas web con precio fijo en pesos o dólares, según cuántas páginas necesitas. Si buscas un sistema web a medida, definimos el alcance contigo.",
+    desc: "Diseño de páginas web con precio fijo en pesos o dólares, según cuántas páginas necesitas. Si buscas un sistema web a medida, definimos el alcance contigo. Los precios incluyen el IVA aplicable.",
     included: "Todos los planes incluyen dominio, SSL, publicación y correos corporativos.",
     swipeHint: "Desliza para ver los planes",
     care: {
@@ -110,7 +110,7 @@ export default {
     badge: "Plans & pricing",
     title: "Clear website pricing,",
     titleAccent: "no surprises",
-    desc: "Small business website design at fixed prices in USD or MXN, based on how many pages you need. Need a custom web app? We scope it with you.",
+    desc: "Small business website design at fixed prices in USD or MXN, based on how many pages you need. Need a custom web app? We scope it with you. Prices include applicable VAT.",
     included: "Every plan includes domain, SSL, launch and business email.",
     swipeHint: "Swipe to see the plans",
     care: {

@@ -11,7 +11,6 @@ import Quote from "./sections/Quote.jsx";
 import Faq from "./sections/Faq.jsx";
 import Contact from "./sections/Contact.jsx";
 import Footer from "./sections/Footer.jsx";
-import BackgroundDots from "./components/BackgroundDots.jsx";
 import ServicePage from "./pages/ServicePage.jsx";
 import ProjectPage from "./pages/ProjectPage.jsx";
 import ProcessPage from "./pages/ProcessPage.jsx";
@@ -49,9 +48,8 @@ function App() {
   return (
     <TemporadaProvider>
       <CapaTemporada />
-      <BackgroundDots baseAlpha={0.04} hoverAlpha={0.2} spacing={24} />
       <Navbar />
-      <main id="main">
+      <main id="main" className="pt-[var(--temporada-barra,0px)]">
         {page.type === "service" ? (
           <ServicePage id={page.key} />
         ) : page.type === "project" ? (

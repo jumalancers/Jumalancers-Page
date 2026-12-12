@@ -66,7 +66,6 @@ export default function WhyChooseUs() {
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <SectionHeader
           align="left"
-          eyebrow={t("why.eyebrow")}
           title={t("why.title")}
           accent={t("why.accent")}
           desc={t("why.desc")}

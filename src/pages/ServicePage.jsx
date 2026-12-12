@@ -26,7 +26,6 @@ export default function ServicePage({ id }) {
           { label: ui.services, href: homeHref("#services") },
           { label: c.eyebrow },
         ]}
-        eyebrow={c.eyebrow}
         h1={c.h1}
         accent={c.accent}
         intro={c.intro}

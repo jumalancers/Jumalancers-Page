@@ -106,16 +106,8 @@ export default function Hero() {
           <div className="lg:col-span-6 xl:col-span-6">
             <h1 className="font-display text-text-900">
               <span
-                className="hero-in inline-flex items-center gap-2 rounded-full border border-primary-400/20 bg-primary-500/10 px-3 py-1 text-[11px] font-semibold uppercase leading-snug tracking-[0.16em] text-primary-300"
+                className="hero-in block text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.1rem] xl:text-[4.5rem]"
                 style={{ "--d": "0ms" }}
-              >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-400" aria-hidden="true" />
-                {t("hero.kicker")}
-              </span>
-              <span className="sr-only">: </span>
-              <span
-                className="hero-in mt-6 block text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.1rem] xl:text-[4.5rem]"
-                style={{ "--d": "80ms" }}
               >
                 {t("hero.titleA")}{" "}
                 <span className="accent-serif pr-1 text-[1.12em] leading-none">{t("hero.titleAccent")}</span>{" "}

@@ -66,7 +66,6 @@ export default function Faq() {
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeader
             align="left"
-            eyebrow={t("faq.badge")}
             title={t("faq.title")}
             accent={t("faq.accent")}
             desc={t("faq.desc")}

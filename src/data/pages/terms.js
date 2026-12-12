@@ -15,7 +15,7 @@ export const TERMS_PAGE = {
     metaTitle: "Términos y condiciones | Jumalancers",
     metaDesc:
       "Cómo trabajamos en Jumalancers: pagos, tiempos de entrega, revisiones, dominio, renovación anual, mantenimiento, agenda de citas, blog y cancelaciones.",
-    updated: "Última actualización: 9 de diciembre de 2026",
+    updated: "Última actualización: 11 de diciembre de 2026",
     intro:
       "Estas son las reglas de cómo trabajamos, escritas para que se entiendan. Aplican a todos los proyectos que contratas con Jumalancers, junto con la propuesta por escrito que te mandamos.",
     sections: [
@@ -35,7 +35,7 @@ export const TERMS_PAGE = {
           "El 70% restante se paga al entregarte la página, antes de publicarla, salvo que la propuesta diga otra cosa.",
           "En sistemas web y apps a la medida, la forma de pago se acuerda en la propuesta (por ejemplo, por módulos).",
           "Los precios están en pesos (MXN) o en dólares (USD) y se pagan por transferencia a una cuenta en México.",
-          "Los precios no incluyen IVA. Si necesitas factura, se agrega el IVA.",
+          "Los importes que mostramos y cotizamos son totales e incluyen el IVA que corresponda. Puedes solicitar tu factura (CFDI) por el mismo importe.",
           "Si acordamos pagos en parcialidades y uno se atrasa más de 15 días, la página se desactiva hasta que te pongas al corriente. No se borra nada.",
         ],
       },
@@ -50,11 +50,15 @@ export const TERMS_PAGE = {
       },
       {
         id: "revisiones",
-        title: "Revisiones",
+        title: "Correcciones, cambios y solicitudes nuevas",
+        p: [
+          "Para clasificar una solicitud, revisamos la propuesta por escrito y los materiales y diseños que hayas aprobado.",
+        ],
         list: [
-          "Starter incluye 2 rondas de revisión, Business 4 y Premium 6.",
-          "Una ronda es una lista de cambios que nos mandas junta. Hacemos todos los cambios de esa lista y te mostramos el resultado.",
-          "Las rondas extra, o los cambios que agregan algo que no estaba en la propuesta, se cotizan aparte.",
+          "Una corrección arregla un error de implementación o completa algo que ya estaba acordado. Por ejemplo, reparar un formulario incluido que no envía mensajes o corregir un teléfono que copiamos mal. Estas correcciones se hacen sin costo y no consumen rondas de revisión ni cambios incluidos.",
+          "Un cambio modifica algo que ya forma parte del proyecto, dentro del alcance acordado. Por ejemplo, actualizar un horario que cambió, reemplazar una foto o ajustar el color de un botón. Durante el proyecto, estos ajustes se agrupan en rondas de revisión. Después de la entrega, se aplican los cambios incluidos en tu mantenimiento o renovación, cuando correspondan.",
+          "Una solicitud nueva amplía el alcance acordado. Por ejemplo, crear una página adicional, agregar un idioma o integrar pagos en línea que no estaban contemplados en la propuesta. Te cotizamos el costo y el plazo antes de empezar y hacemos el trabajo cuando apruebas la cotización.",
+          "Starter incluye 2 rondas de revisión, Business 4 y Premium 6. Cada ronda reúne en una sola lista los cambios que quieres que hagamos en esa revisión. Las rondas adicionales se cotizan por separado.",
         ],
       },
       {
@@ -78,7 +82,8 @@ export const TERMS_PAGE = {
         title: "Hosting y renovación anual",
         list: [
           "El primer año de dominio, hosting y certificado SSL viene incluido en los planes Starter, Business y Premium.",
-          "Después se renueva cada año. El precio depende de tu plan y de lo que uses (por ejemplo, cuántos correos tienes), e incluye 2 cambios.",
+          "Después se renueva cada año. El precio depende de tu plan y de lo que uses (por ejemplo, cuántos correos tienes), e incluye 2 cambios. Se cuentan por ajuste distinto, igual que en mantenimiento. Si actualizamos el mismo horario en varias partes del sitio, usamos uno de los dos cambios incluidos para ese año.",
+          "Los dos cambios de la renovación vencen al terminar el periodo anual correspondiente. Los cambios sin usar de ese periodo no se trasladan al siguiente.",
           "Te avisamos antes de que llegue la fecha de renovación.",
           "Si no renuevas, tienes 2 semanas después de la fecha de vencimiento; después la página deja de verse en internet. Si pasa mucho más tiempo, el dominio puede perderse y no siempre se puede recuperar.",
         ],
@@ -87,8 +92,11 @@ export const TERMS_PAGE = {
         id: "mantenimiento",
         title: "Mantenimiento",
         list: [
-          "El mantenimiento mensual es opcional, salvo en sistemas web y apps, que lo incluyen. El precio depende de tu página.",
+          "El mantenimiento mensual es opcional, salvo en sistemas web y apps, que lo incluyen. El plan publicado para sitios web incluye hasta 4 cambios al mes. Para sistemas y apps, consulta tu propuesta.",
           "Incluye revisar que todo funcione y que el SEO esté bien, y hacer cambios: un texto, fotos, precios, horarios o agregar trabajos a tu portafolio.",
+          "Cada ajuste distinto cuenta como un cambio, aunque nos pidas varios en el mismo mensaje. Actualizar el mismo horario en la página de inicio, la de contacto y el pie de página cuenta como un solo cambio. Actualizar el horario, reemplazar una foto y ajustar un precio cuenta como tres cambios.",
+          "Si también tienes cambios de una renovación anual vigente, primero usamos los cambios disponibles de tu mantenimiento mensual. Cuando se agotan los del mes, usamos los cambios anuales que te queden. Si se agotan ambos, puedes contratar cambios adicionales.",
+          "Si ya usaste todos tus cambios incluidos, puedes contratar un cambio adicional por $549 MXN o $29 USD. Por ejemplo, ese precio cubre sustituir hasta 10 imágenes o actualizar un bloque de texto. Antes de hacer el trabajo, te confirmamos cuántos cambios se cobrarían, el total a pagar y el plazo. Solo empezamos si apruebas el cargo.",
           "Una sección o página nueva no cuenta como cambio; se cotiza aparte.",
           "Los cambios que no uses en un mes no se acumulan ni se cambian por dinero.",
         ],
@@ -158,7 +166,7 @@ export const TERMS_PAGE = {
     metaTitle: "Terms of service | Jumalancers",
     metaDesc:
       "How we work at Jumalancers: payments, delivery times, revisions, domain, yearly renewal, maintenance, appointment booking, blog and cancellations.",
-    updated: "Last updated: December 9, 2026",
+    updated: "Last updated: December 11, 2026",
     intro:
       "These are the rules for how we work, written to be easy to understand. They apply to every project you hire Jumalancers for, along with the written proposal we send you.",
     sections: [
@@ -178,7 +186,7 @@ export const TERMS_PAGE = {
           "The remaining 70% is paid when we deliver your website, before it goes live, unless the proposal says otherwise.",
           "For custom web systems and apps, payment terms are agreed in the proposal (for example, by module).",
           "Prices are in Mexican pesos (MXN) or US dollars (USD) and are paid by bank transfer to an account in Mexico.",
-          "Prices don't include taxes. If you need a Mexican invoice (factura), IVA is added.",
+          "The prices we display and quote are totals that include applicable VAT. You can request a Mexican tax invoice (CFDI) for the same amount.",
           "If we agree on installments and a payment is more than 15 days late, the website is taken offline until you're caught up. Nothing is deleted.",
         ],
       },
@@ -193,11 +201,15 @@ export const TERMS_PAGE = {
       },
       {
         id: "revisiones",
-        title: "Revisions",
+        title: "Corrections, changes and new requests",
+        p: [
+          "To classify a request, we refer to the written proposal and the materials and designs you've approved.",
+        ],
         list: [
-          "Starter includes 2 revision rounds, Business 4 and Premium 6.",
-          "A round is one list of changes you send us together. We make every change on that list and show you the result.",
-          "Extra rounds, or changes that add something that wasn't in the proposal, are quoted separately.",
+          "A correction fixes an implementation error or completes work we already agreed to deliver. For example, we might fix an included form that doesn't send messages or correct a phone number we copied incorrectly. These corrections are free and don't count toward your revision rounds or included changes.",
+          "A change adjusts something that's already part of the project within the agreed scope. Examples include updating your business hours, replacing a photo or adjusting a button color. During the project, we group these changes into revision rounds. After delivery, the changes included in your maintenance or renewal apply where applicable.",
+          "A new request expands the agreed scope. Examples include creating an additional page, adding a language or integrating online payments that weren't covered by the proposal. We quote the price and timeline upfront and start once you approve the quote.",
+          "Starter includes 2 revision rounds, Business 4 and Premium 6. In each round, you send us a single list of the changes you'd like us to make. Additional rounds are quoted separately.",
         ],
       },
       {
@@ -221,7 +233,8 @@ export const TERMS_PAGE = {
         title: "Hosting and yearly renewal",
         list: [
           "The first year of domain, hosting and SSL certificate is included in the Starter, Business and Premium plans.",
-          "After that it renews every year. The price depends on your plan and what you use (for example, how many email accounts you have), and includes 2 changes.",
+          "After that it renews every year. The price depends on your plan and what you use (for example, how many email accounts you have), and includes 2 changes. As with maintenance, each distinct adjustment counts as one change. If we update the same business hours in multiple places on the site, that uses one of your two included changes for that year.",
+          "Both changes included in the renewal expire at the end of that annual term. Unused changes do not carry over to the next term.",
           "We'll let you know before your renewal date.",
           "If you don't renew, you have 2 weeks after the expiration date; after that the website goes offline. If much more time passes, the domain may be lost and can't always be recovered.",
         ],
@@ -230,8 +243,11 @@ export const TERMS_PAGE = {
         id: "mantenimiento",
         title: "Maintenance",
         list: [
-          "Monthly maintenance is optional, except for web systems and apps, which include it. The price depends on your website.",
+          "Monthly maintenance is optional, except for web systems and apps, which include it. The published website plan includes up to 4 changes per month. For custom systems and apps, refer to your proposal.",
           "It includes checking that everything works and that SEO is in good shape, plus changes: a text, photos, prices, hours or adding work to your portfolio.",
+          "Each distinct adjustment counts as one change, even if you request several in the same message. Updating the same business hours on the home page, the contact page and the footer counts as one change. Updating the business hours, replacing a photo and adjusting a price counts as three changes.",
+          "If you also have changes available under an active annual renewal, we use your available monthly maintenance changes first. Once you use all your changes for the month, we use any remaining annual changes. Once both are used up, you can purchase extra changes.",
+          "If you have used all your included changes, you can purchase an extra change for $29 USD or $549 MXN. For example, this price covers replacing up to 10 images or updating one block of text. Before starting, we confirm the number of billable changes, the total price and the timeline. We begin only after you approve the charge.",
           "A new section or page doesn't count as a change; it's quoted separately.",
           "Changes you don't use in a month don't carry over and can't be exchanged for money.",
         ],

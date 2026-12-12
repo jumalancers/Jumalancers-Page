@@ -1,5 +1,5 @@
 import { ChevronRight, Check, Plus, MessageCircle } from "lucide-react";
-import { Button, Eyebrow } from "../components/ui/index.jsx";
+import { Button } from "../components/ui/index.jsx";
 import { waLink } from "../data/site.js";
 import { PAGE_UI } from "../data/pages/services.js";
 import { useLang } from "../i18n.jsx";
@@ -28,8 +28,8 @@ export function Breadcrumbs({ items }) {
   );
 }
 
-/** Encabezado de página interna: migas, eyebrow, h1 con acento y texto. */
-export function PageHero({ crumbs, eyebrow, h1, accent, intro, children }) {
+/** Encabezado de página interna: migas, h1 con acento y texto. */
+export function PageHero({ crumbs, h1, accent, intro, children }) {
   return (
     <section className="relative isolate overflow-hidden pt-28 pb-10 sm:pt-36 sm:pb-14">
       <div
@@ -39,7 +39,6 @@ export function PageHero({ crumbs, eyebrow, h1, accent, intro, children }) {
       <div className="container-x">
         <Breadcrumbs items={crumbs} />
         <div className="mt-8 flex max-w-3xl flex-col items-start gap-5">
-          <Eyebrow>{eyebrow}</Eyebrow>
           <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-text-900 text-balance sm:text-5xl lg:text-6xl">
             {h1} <span className="accent-serif text-[1.06em]">{accent}</span>
           </h1>

@@ -63,14 +63,7 @@ export default function Footer() {
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.06)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"
             />
             <div className="relative mx-auto flex max-w-2xl flex-col items-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary-400/20 bg-primary-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-300">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-400 opacity-60 motion-reduce:hidden" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary-400" />
-                </span>
-                {t("footer.ctaEyebrow")}
-              </span>
-              <h2 className="mt-5 font-display text-[2rem] font-semibold min-[400px]:text-4xl leading-[1.05] tracking-[-0.03em] text-text-900 text-balance sm:text-5xl lg:text-6xl">
+              <h2 className="font-display text-[2rem] font-semibold min-[400px]:text-4xl leading-[1.05] tracking-[-0.03em] text-text-900 text-balance sm:text-5xl lg:text-6xl">
                 {t("footer.ctaTitle")} <span className="accent-serif text-[1.08em]">{t("footer.ctaAccent")}</span>
               </h2>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-text-500 text-pretty sm:text-lg">

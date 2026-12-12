@@ -228,7 +228,6 @@ export default function Services() {
       />
 
       <SectionHeader
-        eyebrow={t("services.eyebrow")}
         title={t("services.title")}
         accent={t("services.accent")}
         desc={t("services.desc")}

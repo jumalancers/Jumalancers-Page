@@ -17,7 +17,7 @@
  * - Rango: mínimo = total; máximo = total × 1.15 (redondeo a 10).
  */
 
-import { money } from "../../money.js";
+import { toMXN } from "../../money.js";
 
 export const CONTACT = {
   phone: "+52 664 425 7324",
@@ -332,11 +332,29 @@ export function multiplierLabel(m, t) {
 }
 
 /** Precio legible en la moneda del idioma (es = MXN, en = USD): "$10,999 – $12,999", "Desde $54,999"... */
-export function priceText(q, t, lang = "en") {
-  if (q.priceMode === "over") return `${money(HARD_CAP, lang)}+`;
-  if (q.priceMode === "from")
-    return `${t("quote.from")} ${money(q.priceLow, lang)}`;
-  return `${money(q.priceLow, lang)} – ${money(q.priceHigh, lang)}`;
+export function priceText(q, t, lang = "en", extraEmails = 0) {
+  const format = (usd) => formatAmount(quoteAmount(usd, lang, extraEmails));
+  if (q.priceMode === "over") return `${format(HARD_CAP)}+`;
+  if (q.priceMode === "from") return `${t("quote.from")} ${format(q.priceLow)}`;
+  return `${format(q.priceLow)} – ${format(q.priceHigh)}`;
+}
+
+function emailAmount(extraEmails, lang) {
+  return extraEmails * (lang === "es" ? toMXN(EMAIL_PRICE) : EMAIL_PRICE);
+}
+
+function formatAmount(amount) {
+  return `$${amount.toLocaleString("en-US")}`;
+}
+
+export function quoteAmount(usd, lang, extraEmails = 0) {
+  const siteAmount = lang === "es" ? toMXN(usd) : Math.round(usd);
+  return siteAmount + emailAmount(extraEmails, lang);
+}
+
+/** Suma las cuentas extra al precio unitario que se muestra en cada moneda. */
+export function emailCostText(extraEmails, lang) {
+  return formatAmount(emailAmount(extraEmails, lang));
 }
 
 /** Nombre del plan en el idioma activo. */

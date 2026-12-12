@@ -4,7 +4,7 @@ export default {
     "badge": "Cotizador instantáneo",
     "title": "Cotiza tu página web",
     "titleAccent": "en menos de 2 minutos",
-    "desc": "Responde cinco preguntas y ve al instante la inversión y el tiempo estimados para tu sitio o sistema web. Sin registro.",
+    "desc": "Responde tres preguntas para estimar tu proyecto. La fecha y el sitio actual son opcionales.",
     "stepsLabel": "Pasos del cotizador",
     "goToStep": "Ir al paso",
     "completed": "completado",
@@ -18,9 +18,11 @@ export default {
     "close": "Cerrar",
     "decrease": "Quitar una cuenta",
     "increase": "Agregar una cuenta",
-    "whatsappCta": "Enviar por WhatsApp",
+    "directWhatsApp": "Hablar por WhatsApp",
+    "directWhatsAppMessage": "Hola, Jumalancers. Me gustaría platicar sobre un proyecto web.",
+    "whatsappCta": "Enviar mi estimado por WhatsApp",
     "whatsappMsg": "Hola Jumalancers, hice una cotización en su sitio:",
-    "waInvestment": "Inversión estimada",
+    "waInvestment": "Total estimado (IVA aplicable incluido)",
     "waTime": "Tiempo",
     "waScope": "Alcance",
     "waFeatures": "Funcionalidad",
@@ -38,27 +40,49 @@ export default {
     "of": "de",
     "progress": "Progreso",
     "steps": {
-      "structure": {
-        "title": "Estructura",
-        "subtitle": "El número de páginas define el plan."
+      "goal": {
+        "title": "¿Qué quieres que haga tu sitio?",
+        "short": "Objetivo"
       },
       "functionality": {
-        "title": "Funcionalidad",
-        "subtitle": "Elige solo lo que realmente necesitas."
+        "title": "¿Qué necesitan poder hacer tus clientes?",
+        "short": "Funciones",
+        "subtitle": "Elige las que quieras incluir. También puedes saltar este paso."
       },
       "support": {
-        "title": "Soporte",
-        "subtitle": "¿Qué tan listo está tu contenido?"
+        "title": "¿Ya tienes los textos y fotos para tu sitio?",
+        "short": "Contenido"
       },
-      "infra": {
-        "title": "Infraestructura",
-        "subtitle": "Dominio, hosting y SSL del primer año ya van incluidos."
-      },
-      "time": {
-        "title": "Tiempo",
-        "subtitle": "Tiempos realistas, sin promesas imposibles."
+      "projectInfo": {
+        "title": "¿Tienes una fecha o un sitio actual?",
+        "short": "Fecha y sitio",
+        "subtitle": "Puedes dejar ambos campos en blanco."
       }
     },
+    "goals": {
+      "contact": "Presentar mi negocio y recibir mensajes",
+      "showcase": "Mostrar mis servicios, productos o trabajos",
+      "transactions": "Recibir citas, pedidos o pagos",
+      "unsure": "Todavía no sé, necesito orientación"
+    },
+    "adjustDetails": "Ajustar detalles",
+    "advancedFeatures": "Funciones avanzadas",
+    "optionalInfo": "Fecha y sitio actual (opcionales)",
+    "launchDate": "Fecha de lanzamiento deseada",
+    "calendar": {
+      "choose": "Elegir fecha",
+      "previous": "Mes anterior",
+      "next": "Mes siguiente",
+      "clear": "Quitar fecha",
+      "earliest": "Puedes solicitar una fecha desde el {date}.",
+      "earlyConfirmation": "Adelanto sujeto a confirmación",
+      "earlyRequest": "Solicitaste una fecha anterior al plazo estimado. Confirmaremos si podemos adelantar la entrega.",
+      "tooSoon": "La fecha anterior quedó fuera del plazo estimado. Puedes elegir otra o dejar el campo vacío."
+    },
+    "currentSite": "URL de tu sitio actual",
+    "unsureFeatures": "Todavía no sé",
+    "referenceScope": "Partimos de un sitio informativo sencillo y sumamos las funciones que elijas. Confirmamos el alcance contigo.",
+    "seeEstimate": "Ver mi estimado",
     "back": "Atrás",
     "next": "Siguiente",
     "q1": "¿Cuántas páginas necesitas?",
@@ -75,6 +99,7 @@ export default {
     "structureHint": "Las secciones no cambian tu plan: solo ajustan el precio cuando las páginas son extensas.",
     "q3": "¿Qué funcionalidad necesitas?",
     "features": {
+      "contact": { "label": "Escribirme por WhatsApp o formulario", "note": "Incluido en el estimado base." },
       "blog": {
         "label": "Blog",
         "note": "Posts estructurados. Bueno para SEO. Agrega setup + plantillas."
@@ -108,9 +133,9 @@ export default {
     "customDetectedDesc_a": "Con estas selecciones tu proyecto entra en desarrollo a medida (Systems / App). La estimación parte de",
     "q4": "Soporte de contenido y estrategia",
     "supportOptions": {
-      "ready": "Todo listo (textos, imágenes, branding)",
-      "guidance": "Guía estructural (ayudamos a organizar + refinar)",
-      "full": "Copy completo + posicionamiento estratégico"
+      "ready": "Sí, ya los tengo",
+      "guidance": "Tengo una parte",
+      "full": "Necesito ayuda para prepararlos"
     },
     "supportHint": "Afecta tiempo e inversión: no es lo mismo implementar tu contenido que crearlo.",
     "q5": "Correos corporativos",
@@ -128,7 +153,12 @@ export default {
     },
     "timelineHint": "En proyectos complejos, “acelerado” puede no reducir el tiempo: significa prioridad en agenda si es viable.",
     "realtime": "Estimación en tiempo real",
-    "investment": "Inversión",
+    "investment": "Precio estimado del sitio",
+    "firstYearTotal": "Total estimado del primer año",
+    "firstYearEmailNote": "Incluye correos extra:",
+    "sectionsPerPage": "Secciones por página",
+    "emailAnnual": "Correos extra al año",
+    "taxNote": "Incluye el IVA aplicable.",
     "businessDays": "días hábiles",
     "reference": "Referencia",
     "customRecommendedTitle": "Se recomienda desarrollo a medida",
@@ -142,7 +172,7 @@ export default {
     "addons": "Extras",
     "infraSeparate": "Infraestructura (anual, aparte)",
     "corporateEmails": "Correos corporativos",
-    "emailsBilledSeparately": "Cada cuenta extra cuesta $349 MXN ($19 USD) al año y se cobra aparte de la inversión del sitio.",
+    "emailsBilledSeparately": "Cada cuenta extra cuesta $349 MXN ($19 USD) al año. El total del primer año ya incluye los correos extra seleccionados.",
     "previewPdf": "Ver PDF",
     "downloadPdf": "Descargar PDF",
     "estimateNote": "Sin compromiso — este estimado es solo una referencia.",
@@ -154,9 +184,14 @@ export default {
     "tip": "Tip: comparte este PDF con tus socios o con quien toma la decisión.",
     "pdf": {
       "brand": "Jumalancers",
-      "title": "Resumen de cotización instantánea",
+      "title": "Estimación de tu proyecto",
       "generated": "Generado",
-      "estimatedInvestment": "Inversión estimada",
+      "estimatedInvestment": "Total estimado a pagar",
+      "firstYearTotal": "Total estimado · primer año",
+      "taxSubtotal": "Subtotal estimado",
+      "taxAmount": "IVA estimado ({rate}%)",
+      "taxReference": "Tasa de referencia. Confirmamos el IVA aplicable en la propuesta final.",
+      "taxMinimumNote": "El desglose corresponde al importe mínimo mostrado.",
       "investmentHintOverCap": "$146,999+ MXN sugiere un desarrollo a medida",
       "investmentHintRange": "El rango se ajusta según el alcance",
       "time": "Tiempo",
@@ -185,7 +220,7 @@ export default {
       "confirmScopeQuestion": "¿Quieres confirmar el alcance y asegurar el cronograma?",
       "whatsappInstruction": "Responde por WhatsApp con este PDF y tu horario preferido.",
       "footerContact": "Contacto",
-      "disclaimer": "Esta estimación se basa en tus respuestas y no es un contrato final. El precio y el tiempo definitivos se confirman después de una consulta corta, especialmente en alcances a medida o funcionalidades avanzadas.",
+      "disclaimer": "Los importes incluyen el IVA aplicable. El precio y el plazo definitivos se confirman según el alcance en la propuesta final.",
       "includes": {
         "custom": [
           "Arquitectura a medida y definición de alcance",
@@ -273,7 +308,7 @@ export default {
     "badge": "Instant quote",
     "title": "Price your website",
     "titleAccent": "in under 2 minutes",
-    "desc": "Answer five quick questions and see your estimated price and timeline instantly. No sign-up.",
+    "desc": "Answer three questions for an estimate. Your launch date and current site are optional.",
     "stepsLabel": "Quote steps",
     "goToStep": "Go to step",
     "completed": "completed",
@@ -287,9 +322,11 @@ export default {
     "close": "Close",
     "decrease": "Remove one account",
     "increase": "Add one account",
-    "whatsappCta": "Send on WhatsApp",
+    "directWhatsApp": "Chat on WhatsApp",
+    "directWhatsAppMessage": "Hi, Jumalancers. I’d like to talk about a web project.",
+    "whatsappCta": "Send my estimate on WhatsApp",
     "whatsappMsg": "Hi Jumalancers, I used the quote calculator on your site:",
-    "waInvestment": "Estimated investment",
+    "waInvestment": "Estimated total (applicable VAT included)",
     "waTime": "Timeline",
     "waScope": "Scope",
     "waFeatures": "Functionality",
@@ -307,27 +344,49 @@ export default {
     "of": "of",
     "progress": "Progress",
     "steps": {
-      "structure": {
-        "title": "Structure",
-        "subtitle": "The number of pages sets your plan."
+      "goal": {
+        "title": "What do you want your website to do?",
+        "short": "Goal"
       },
       "functionality": {
-        "title": "Functionality",
-        "subtitle": "Pick only what you actually need."
+        "title": "What should customers be able to do?",
+        "short": "Features",
+        "subtitle": "Choose what you want to include. You can also skip this step."
       },
       "support": {
-        "title": "Support",
-        "subtitle": "How ready is your content?"
+        "title": "Do you already have copy and photos for your site?",
+        "short": "Content"
       },
-      "infra": {
-        "title": "Infrastructure",
-        "subtitle": "First-year domain, hosting and SSL are already included."
-      },
-      "time": {
-        "title": "Timeline",
-        "subtitle": "Realistic timelines, no empty promises."
+      "projectInfo": {
+        "title": "Do you have a target date or an existing site?",
+        "short": "Date and site",
+        "subtitle": "You can leave both fields blank."
       }
     },
+    "goals": {
+      "contact": "Introduce my business and receive messages",
+      "showcase": "Show my services, products or work",
+      "transactions": "Take bookings, orders or payments",
+      "unsure": "I’m not sure yet and would like guidance"
+    },
+    "adjustDetails": "Adjust details",
+    "advancedFeatures": "Advanced features",
+    "optionalInfo": "Launch date and existing site (optional)",
+    "launchDate": "Target launch date",
+    "calendar": {
+      "choose": "Choose a date",
+      "previous": "Previous month",
+      "next": "Next month",
+      "clear": "Clear date",
+      "earliest": "You can request a date from {date}.",
+      "earlyConfirmation": "Early delivery subject to confirmation",
+      "earlyRequest": "You requested a date earlier than the estimate. We’ll confirm whether we can deliver sooner.",
+      "tooSoon": "Your previous date is earlier than the estimated timeline. Choose a new date or leave this blank."
+    },
+    "currentSite": "Current website URL",
+    "unsureFeatures": "I’m not sure yet",
+    "referenceScope": "We start with a simple informational site and add the features you choose. We’ll confirm the scope with you.",
+    "seeEstimate": "See my estimate",
     "back": "Back",
     "next": "Next",
     "q1": "How many pages do you need?",
@@ -344,6 +403,7 @@ export default {
     "structureHint": "Sections don't change your plan: they only adjust the price when pages are content-heavy.",
     "q3": "What functionality do you need?",
     "features": {
+      "contact": { "label": "Contact me on WhatsApp or through a form", "note": "Included in the base estimate." },
       "blog": {
         "label": "Blog",
         "note": "Structured posts. Great for SEO. Adds setup + templates."
@@ -377,9 +437,9 @@ export default {
     "customDetectedDesc_a": "With these selections your project becomes a custom build (Systems / App). The estimate starts at",
     "q4": "Content & strategy support",
     "supportOptions": {
-      "ready": "Everything ready (copy, images, branding)",
-      "guidance": "Structural guidance (we help organize + refine)",
-      "full": "Full copy & strategic positioning"
+      "ready": "Yes, I have them",
+      "guidance": "I have some of them",
+      "full": "I need help creating them"
     },
     "supportHint": "This affects time and price: implementing your content takes less than creating it.",
     "q5": "Business email",
@@ -397,7 +457,12 @@ export default {
     },
     "timelineHint": "For complex projects, “accelerated” may not shorten the timeline: it means priority scheduling when feasible.",
     "realtime": "Real-time estimate",
-    "investment": "Investment",
+    "investment": "Estimated website price",
+    "firstYearTotal": "Estimated first-year total",
+    "firstYearEmailNote": "Includes extra email:",
+    "sectionsPerPage": "Sections per page",
+    "emailAnnual": "Extra email per year",
+    "taxNote": "Includes applicable VAT.",
     "businessDays": "business days",
     "reference": "Reference",
     "customRecommendedTitle": "Custom scope recommended",
@@ -411,7 +476,7 @@ export default {
     "addons": "Add-ons",
     "infraSeparate": "Infrastructure (yearly, separate)",
     "corporateEmails": "Business email",
-    "emailsBilledSeparately": "Each extra account is $19 USD per year, billed separately from the website investment.",
+    "emailsBilledSeparately": "Each extra account is $19 USD per year. The first-year total already includes the selected extra accounts.",
     "previewPdf": "Preview PDF",
     "downloadPdf": "Download PDF",
     "estimateNote": "No commitment — this estimate is just a starting point.",
@@ -423,9 +488,14 @@ export default {
     "tip": "Tip: share this PDF with your partners or decision-makers.",
     "pdf": {
       "brand": "Jumalancers",
-      "title": "Instant quote summary",
+      "title": "Your project estimate",
       "generated": "Generated",
-      "estimatedInvestment": "Estimated investment",
+      "estimatedInvestment": "Estimated total due",
+      "firstYearTotal": "Estimated first-year total",
+      "taxSubtotal": "Estimated subtotal",
+      "taxAmount": "Estimated VAT ({rate}%)",
+      "taxReference": "Illustrative rate. The final proposal confirms the applicable VAT.",
+      "taxMinimumNote": "The breakdown uses the starting price shown.",
       "investmentHintOverCap": "$8,000+ suggests a custom build",
       "investmentHintRange": "Range adjusts with scope",
       "time": "Timeline",
@@ -454,7 +524,7 @@ export default {
       "confirmScopeQuestion": "Want to confirm scope and lock the timeline?",
       "whatsappInstruction": "Reply on WhatsApp with this PDF and your preferred time.",
       "footerContact": "Contact",
-      "disclaimer": "This estimate is based on your answers and is not a final contract. Final price and timeline are confirmed after a short consultation, especially for custom scope or advanced functionality.",
+      "disclaimer": "Amounts include applicable VAT. The final proposal confirms the price and timeline based on the project scope.",
       "includes": {
         "custom": [
           "Custom architecture and scope definition",

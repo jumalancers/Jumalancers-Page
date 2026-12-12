@@ -246,7 +246,6 @@ export default function Plans() {
       </div>
 
       <SectionHeader
-        eyebrow={t("plans.badge")}
         title={t("plans.title")}
         accent={t("plans.titleAccent")}
         desc={t("plans.desc")}

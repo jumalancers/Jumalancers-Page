@@ -18,7 +18,6 @@ export default function TijuanaPage() {
     <>
       <PageHero
         crumbs={[{ label: ui.home, href: homeHref("") }, { label: c.eyebrow }]}
-        eyebrow={c.eyebrow}
         h1={c.h1}
         accent={c.accent}
         intro={c.intro}

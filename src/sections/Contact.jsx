@@ -258,7 +258,6 @@ export default function ContactSection() {
         <div className="min-w-0 lg:col-span-5">
           <SectionHeader
             align="left"
-            eyebrow={t("contact.eyebrow")}
             title={t("contact.title")}
             accent={t("contact.accent")}
             desc={t("contact.desc")}

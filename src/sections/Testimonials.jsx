@@ -110,7 +110,6 @@ export default function Testimonials() {
       />
 
       <SectionHeader
-        eyebrow={t("testimonials.badge")}
         title={t("testimonials.title")}
         accent={t("testimonials.accent")}
         desc={t("testimonials.desc")}

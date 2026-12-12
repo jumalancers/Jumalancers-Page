@@ -296,6 +296,12 @@ body {
 /* ===================================================== */
 /* ESPECIAL DE TEMPORADA (src/temporada/) — 10 dic – 31 ene */
 /* ===================================================== */
+@media (width < 64rem) {
+  body:has([aria-controls="mobile-menu"][aria-expanded="true"]) .temporada-nieve {
+    visibility: hidden;
+  }
+}
+
 @keyframes temporada-foco {
   0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px hsl(45 90% 60% / 0.7)); }
   50% { opacity: 0.75; filter: none; }

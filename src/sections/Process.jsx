@@ -64,7 +64,6 @@ export default function Process() {
           <div className="lg:sticky lg:top-28">
             <SectionHeader
               align="left"
-              eyebrow={t("process.eyebrow")}
               title={t("process.title")}
               accent={t("process.accent")}
               desc={t("process.desc")}

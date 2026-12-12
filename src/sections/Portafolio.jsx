@@ -519,7 +519,6 @@ export default function Portafolio() {
       </div>
 
       <SectionHeader
-        eyebrow={t("portfolio.eyebrow")}
         title={t("portfolio.title")}
         accent={t("portfolio.accent")}
         desc={t("portfolio.desc")}
