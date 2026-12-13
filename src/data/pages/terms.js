@@ -3,6 +3,10 @@
 // aparte, p. ej. por módulos), dominio registrado en Cloudflare y se transfiere al cliente si se va
 // (solo el dominio, no el diseño ni el código), 2 semanas para renovar después del vencimiento,
 // se pide permiso antes de usar un proyecto en el portafolio.
+// 2026-12-13: si el cliente se va con el proyecto pagado, se le entrega una copia del código de su página
+// (licencia de uso para su negocio, sin reventa); Jumalancers sigue siendo dueño y puede reutilizarlo sin el
+// contenido del cliente. La agenda no se entrega (es un sistema compartido). El proveedor nuevo del
+// cliente tampoco puede revender ni reutilizar el código o el diseño en otros sitios.
 // 2026-12-09: agenda = un solo sistema para todos (datos separados), mensualidad $349 MXN / $20 USD hasta 300 citas/mes (más = cotización),
 // archivo en 10 días hábiles si deja de pagar/cancela, se borra 30 días después; blog es propio de cada cliente.
 // Si cambias alguna regla, actualiza `updated`.
@@ -15,7 +19,7 @@ export const TERMS_PAGE = {
     metaTitle: "Términos y condiciones | Jumalancers",
     metaDesc:
       "Cómo trabajamos en Jumalancers: pagos, tiempos de entrega, revisiones, dominio, renovación anual, mantenimiento, agenda de citas, blog y cancelaciones.",
-    updated: "Última actualización: 11 de diciembre de 2026",
+    updated: "Última actualización: 13 de diciembre de 2026",
     intro:
       "Estas son las reglas de cómo trabajamos, escritas para que se entiendan. Aplican a todos los proyectos que contratas con Jumalancers, junto con la propuesta por escrito que te mandamos.",
     sections: [
@@ -74,7 +78,9 @@ export const TERMS_PAGE = {
         list: [
           "Registramos y administramos tu dominio en Cloudflare.",
           "El dominio es tuyo: si decides dejar de trabajar con nosotros y estás al corriente con tus pagos, te lo transferimos para que lo uses con quien quieras.",
-          "El diseño y el código de la página son de Jumalancers y no se entregan.",
+          "Si dejas de trabajar con nosotros y tu proyecto está pagado, te entregamos una copia del código de tu página en un archivo ZIP para que la publiques con el proveedor que quieras. El ZIP incluye un documento con estas mismas condiciones de uso. La agenda de citas no se incluye, porque es un sistema compartido.",
+          "El diseño y el código siguen siendo de Jumalancers. Te damos permiso de usarlos para tu negocio, pero no de venderlos ni de usarlos para otros sitios. Nosotros podemos reutilizarlos en otros proyectos, siempre sin tus textos, fotos ni logotipo.",
+          "Estas reglas también aplican a quien contrates después: tu nuevo proveedor puede mantener y modificar tu página, pero no puede venderla ni usar su diseño o su código para otros sitios.",
         ],
       },
       {
@@ -119,7 +125,7 @@ export const TERMS_PAGE = {
         title: "Blog",
         list: [
           "Tu blog es solo de tu negocio y vive dentro de tu página; no se comparte con nadie.",
-          "Tus publicaciones son tuyas. El diseño y el código del blog son de Jumalancers, como el resto de tu página.",
+          "Tus publicaciones son tuyas. El diseño y el código del blog siguen las mismas reglas que el resto de tu página.",
         ],
       },
       {
@@ -166,7 +172,7 @@ export const TERMS_PAGE = {
     metaTitle: "Terms of service | Jumalancers",
     metaDesc:
       "How we work at Jumalancers: payments, delivery times, revisions, domain, yearly renewal, maintenance, appointment booking, blog and cancellations.",
-    updated: "Last updated: December 11, 2026",
+    updated: "Last updated: December 13, 2026",
     intro:
       "These are the rules for how we work, written to be easy to understand. They apply to every project you hire Jumalancers for, along with the written proposal we send you.",
     sections: [
@@ -225,7 +231,9 @@ export const TERMS_PAGE = {
         list: [
           "We register and manage your domain on Cloudflare.",
           "The domain is yours: if you decide to stop working with us and your payments are up to date, we transfer it to you so you can use it with anyone you like.",
-          "The website's design and code belong to Jumalancers and are not handed over.",
+          "If you stop working with us and your project is paid in full, we hand over a copy of your website's code in a ZIP file so you can host it with any provider. The ZIP includes a document with these same terms of use. Appointment booking isn't included, because it's a shared system.",
+          "The design and code still belong to Jumalancers. We give you permission to use them for your business, but not to sell them or use them for other sites. We may reuse them in other projects, always without your text, photos or logo.",
+          "These rules also apply to whoever you hire next: your new provider can maintain and update your website, but can't sell it or use its design or code for other sites.",
         ],
       },
       {
@@ -270,7 +278,7 @@ export const TERMS_PAGE = {
         title: "Blog",
         list: [
           "Your blog belongs only to your business and lives inside your website; it isn't shared with anyone.",
-          "Your posts are yours. The blog's design and code belong to Jumalancers, like the rest of your website.",
+          "Your posts are yours. The blog's design and code follow the same rules as the rest of your website.",
         ],
       },
       {
